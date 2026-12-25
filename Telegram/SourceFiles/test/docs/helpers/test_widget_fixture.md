@@ -1288,7 +1288,10 @@ packs, the fixture and the seams they use need no change for it.
   the measures of `Telegram/cmake/widget_helper_hardening.cmake`; a build
   without one does none of this and leaves the file as linked (on arm64
   with only the linker's ad hoc signature). Xcode never signs that
-  target (`CODE_SIGNING_ALLOWED NO`). That file is the helper's
+  target (`CODE_SIGNING_ALLOWED NO`), and in an Xcode build without a
+  special target it does not sign the app either (the same setting on
+  `Telegram`), so nothing there signs the staged copy. In a build with a
+  special target that file is the helper's
   whole entitlement set, the Enhanced Security policy and nothing else:
   `com.apple.security.hardened-process` and its `.checked-allocations`,
   `.dyld-ro` and `.hardened-heap` as boolean true, and its
@@ -1312,10 +1315,11 @@ packs, the fixture and the seams they use need no change for it.
   --verify --deep --strict` of the Xcode app and of `build_mac.py`'s
   universal app passes. Release and
   certificate signing go through `Telegram/build/sign_mac.py`, which
-  `build.sh`, the canary workflow, `build_mac.py`'s Debug app and a
-  POST_BUILD step of Telegram's Xcode target call, the Mac App Store
-  build's included. Each helper form has its file: the helper
-  `TelegramWidgetHelperDirect.entitlements`, the Mac App Store service
+  `build.sh`, the canary workflow, `build_mac.py`'s Debug app and, in a
+  build with a special target, a POST_BUILD step of Telegram's Xcode
+  target call, the Mac App Store build's included. Each helper form has
+  its file: the helper `TelegramWidgetHelperDirect.entitlements`, the
+  Mac App Store service
   `TelegramWidgetHelper.entitlements`. For a certificate identity it
   first checks each staged form, before it signs anything with that
   identity (`widget_helper_identity.check_staged()`): each slice's
@@ -1367,10 +1371,12 @@ packs, the fixture and the seams they use need no change for it.
   ends with its `codesign --verify --deep --strict`, which alone would
   pass another entitlement set: the app's seal records nested code by
   its designated requirement, not its CDHash, so a same-team re-sign
-  with other entitlements keeps the app valid. The Xcode POST_BUILD
-  (`--xcode`) signs and checks only the nested code when Xcode allows
-  code signing, and Xcode signs the app after it; otherwise it leaves
-  the nested code as built and checks nothing. `sign_mac.py --check
+  with other entitlements keeps the app valid. The Xcode POST_BUILD of a
+  build with a special target (`--xcode`) signs and checks only the
+  nested code when Xcode allows code signing, and Xcode signs the app
+  after it; otherwise it leaves the nested code as built and checks
+  nothing. An Xcode build without a special target has no such step,
+  and Xcode signs nothing in it. `sign_mac.py --check
   <bundle>` runs only the final check and signs nothing, and
   `sign_mac.py --check-layout <bundle>` only the reading of each present
   form's path above, with its errors, and reads no signature. `build.sh`
@@ -1731,9 +1737,9 @@ packs, the fixture and the seams they use need no change for it.
   identity, `Telegram Lite.entitlements`, a timestamp and the hardened
   runtime; `build_mac.py`'s Store Debug signs the dylib ad hoc and calls
   `sign_mac.sign(bundle, '-')`; the Xcode Store target runs the same
-  `sign_mac.py --xcode` POST_BUILD as other Xcode builds, without
-  `--deep`. Each of these, the Xcode one when Xcode allows code signing,
-  runs `sign_mac.sign()`'s check of the service against
+  `sign_mac.py --xcode` POST_BUILD as every Xcode build with a special
+  target, without `--deep`. Each of these, the Xcode one when Xcode
+  allows code signing, runs `sign_mac.sign()`'s check of the service against
   `TelegramWidgetHelper.entitlements`, with its own strict verify,
   after the service's last signature; `build.sh`'s and
   `build_mac.py`'s lines then sign the app and end with its `codesign
