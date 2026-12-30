@@ -14,7 +14,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "apiwrap.h"
 #include "base/platform/base_platform_haptic.h"
 #include "base/platform/base_platform_info.h"
-#include "base/qt/qt_common_adapters.h"
 #include "base/base_file_utilities.h"
 #include "base/event_filter.h"
 #include "base/power_save_blocker.h"
@@ -1139,12 +1138,7 @@ void OverlayWidget::moveToScreen(bool inMove) {
 		DEBUG_LOG(("Viewer Pos: Currently on screen %1, moving to screen %2")
 			.arg(screenList.indexOf(myScreen))
 			.arg(screenList.indexOf(activeWindowScreen)));
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 		_window->setScreen(activeWindowScreen);
-#else // Qt >= 6.0.0
-		_window->createWinId();
-		window()->setScreen(activeWindowScreen);
-#endif // Qt < 6.0.0
 		DEBUG_LOG(("Viewer Pos: New actual screen: %1")
 			.arg(screenList.indexOf(_window->screen())));
 	}
@@ -6855,7 +6849,7 @@ void OverlayWidget::refreshRecognitionResult() {
 
 Ui::GL::ChosenRenderer OverlayWidget::chooseRenderer(
 		Ui::GL::Backend backend) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#ifndef DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	if (backend == Ui::GL::Backend::QRhi) {
 		_opengl = true;
 		return {
@@ -6863,7 +6857,7 @@ Ui::GL::ChosenRenderer OverlayWidget::chooseRenderer(
 			.backend = Ui::GL::Backend::QRhi,
 		};
 	}
-#endif // Qt >= 6.7 && !DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#endif // !DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	_opengl = (backend == Ui::GL::Backend::OpenGL);
 	return {
 		.renderer = (_opengl
@@ -9208,7 +9202,7 @@ bool OverlayWidget::handleContextMenu(std::optional<QPoint> position) {
 }
 
 bool OverlayWidget::handleTouchEvent(not_null<QTouchEvent*> e) {
-	if (e->device()->type() != base::TouchDevice::TouchScreen) {
+	if (e->device()->type() != QInputDevice::DeviceType::TouchScreen) {
 		return false;
 	} else if (e->type() == QEvent::TouchBegin
 		&& !e->touchPoints().isEmpty()
