@@ -136,19 +136,19 @@ struct SimpleFieldState {
 [[nodiscard]] bool IsBackspace(const FieldValidateRequest &request) {
 	return (request.wasAnchor == request.wasPosition)
 		&& (request.wasPosition == request.nowPosition + 1)
-		&& (base::StringViewMid(request.wasValue, 0, request.wasPosition - 1)
-			== base::StringViewMid(request.nowValue, 0, request.nowPosition))
-		&& (base::StringViewMid(request.wasValue, request.wasPosition)
-			== base::StringViewMid(request.nowValue, request.nowPosition));
+		&& (QStringView(request.wasValue).mid(0, request.wasPosition - 1)
+			== QStringView(request.nowValue).mid(0, request.nowPosition))
+		&& (QStringView(request.wasValue).mid(request.wasPosition)
+			== QStringView(request.nowValue).mid(request.nowPosition));
 }
 
 [[nodiscard]] bool IsDelete(const FieldValidateRequest &request) {
 	return (request.wasAnchor == request.wasPosition)
 		&& (request.wasPosition == request.nowPosition)
-		&& (base::StringViewMid(request.wasValue, 0, request.wasPosition)
-			== base::StringViewMid(request.nowValue, 0, request.nowPosition))
-		&& (base::StringViewMid(request.wasValue, request.wasPosition + 1)
-			== base::StringViewMid(request.nowValue, request.nowPosition));
+		&& (QStringView(request.wasValue).mid(0, request.wasPosition)
+			== QStringView(request.nowValue).mid(0, request.nowPosition))
+		&& (QStringView(request.wasValue).mid(request.wasPosition + 1)
+			== QStringView(request.nowValue).mid(request.nowPosition));
 }
 
 [[nodiscard]] auto MoneyValidator(const CurrencyRule &rule) {

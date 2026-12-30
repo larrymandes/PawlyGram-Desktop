@@ -10,7 +10,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/credits_amount.h"
 #include "lang/lang_keys.h"
 #include "ui/text/text.h"
-#include "base/qt/qt_string_view.h"
 
 #include <QtCore/QLocale>
 
@@ -912,7 +911,7 @@ int NonZeroPartToInt(QString value) {
 		}
 	}
 	return (zeros > 0)
-		? (zeros < value.size() ? base::StringViewMid(value, zeros).toInt() : 0)
+		? (zeros < value.size() ? QStringView(value).mid(zeros).toInt() : 0)
 		: (value.isEmpty() ? 0 : value.toInt());
 }
 
@@ -1049,11 +1048,12 @@ QString ReplaceTag<QString>::Replace(QString &&original, const QString &replacem
 	auto result = QString();
 	result.reserve(original.size() + replacement.size() - kTagReplacementSize);
 	if (replacementPosition > 0) {
-		result.append(base::StringViewMid(original, 0, replacementPosition));
+		result.append(QStringView(original).mid(0, replacementPosition));
 	}
 	result.append(replacement);
 	if (replacementPosition + kTagReplacementSize < original.size()) {
-		result.append(base::StringViewMid(original, replacementPosition + kTagReplacementSize));
+		result.append(QStringView(original).mid(
+			replacementPosition + kTagReplacementSize));
 	}
 	return result;
 }

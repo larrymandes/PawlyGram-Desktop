@@ -432,7 +432,7 @@ QDate ValidateDate(const QString &value) {
 	const auto readInt = [](const QString &value) {
 		auto view = QStringView(value);
 		while (!view.isEmpty() && view.at(0) == '0') {
-			view = base::StringViewMid(view, 1);
+			view = view.mid(1);
 		}
 		return view.toInt();
 	};
@@ -680,7 +680,7 @@ int DateRow::number(const object_ptr<DateInput> &field) const {
 	const auto text = field->getLastText();
 	auto view = QStringView(text);
 	while (!view.isEmpty() && view.at(0) == '0') {
-		view = base::StringViewMid(view, 1);
+		view = view.mid(1);
 	}
 	return view.toInt();
 }
