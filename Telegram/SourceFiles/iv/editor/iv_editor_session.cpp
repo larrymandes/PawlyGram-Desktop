@@ -4398,6 +4398,7 @@ private:
 				new QMouseEvent(
 					type,
 					QPointF(0, 0),
+					QCursor::pos(),
 					Qt::LeftButton,
 					Qt::LeftButton,
 					Qt::NoModifier));

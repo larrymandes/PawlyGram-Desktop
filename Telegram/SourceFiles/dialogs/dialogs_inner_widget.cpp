@@ -2318,7 +2318,7 @@ void InnerWidget::mouseMoveEvent(QMouseEvent *e) {
 	if (_chatPreviewTouchGlobal || _touchDragStartGlobal) {
 		return;
 	}
-	const auto globalPosition = e->globalPos();
+	const auto globalPosition = e->globalPosition().toPoint();
 	if (!_lastMousePosition) {
 		_lastMousePosition = globalPosition;
 		return;
@@ -2847,7 +2847,8 @@ void InnerWidget::mousePressEvent(QMouseEvent *e) {
 	if (activeMiddleQuickAction()) {
 		clearPressed();
 	}
-	selectByMouse(e->globalPos());
+	const auto globalPosition = e->globalPosition().toPoint();
+	selectByMouse(globalPosition);
 
 	_selectionPress = selecting()
 		|| ((e->modifiers() & Qt::ShiftModifier)
@@ -2877,7 +2878,7 @@ void InnerWidget::mousePressEvent(QMouseEvent *e) {
 	if (!_selectionPress && alt && showChatPreview()) {
 		return;
 	} else if (!_selectionPress && !alt && isUserpicPress()) {
-		scheduleChatPreview(e->globalPos());
+		scheduleChatPreview(globalPosition);
 	}
 
 	if (base::in_range(_collapsedSelected, 0, _collapsedRows.size())) {
@@ -2990,7 +2991,7 @@ void InnerWidget::mousePressEvent(QMouseEvent *e) {
 		&& !activeMiddleQuickAction()
 		&& !_chatPreviewScheduled
 		&& (!_pressed || !_pressed->entry()->isPinnedDialog(_filterId))) {
-		mousePressReleased(e->globalPos(), e->button(), e->modifiers());
+		mousePressReleased(globalPosition, e->button(), e->modifiers());
 	}
 }
 
@@ -3405,7 +3406,10 @@ bool InnerWidget::pinnedShiftAnimationCallback(crl::time now) {
 }
 
 void InnerWidget::mouseReleaseEvent(QMouseEvent *e) {
-	mousePressReleased(e->globalPos(), e->button(), e->modifiers());
+	mousePressReleased(
+		e->globalPosition().toPoint(),
+		e->button(),
+		e->modifiers());
 }
 
 void InnerWidget::mousePressReleased(
@@ -4772,9 +4776,9 @@ void InnerWidget::parentGeometryChanged() {
 }
 
 bool InnerWidget::processTouchEvent(not_null<QTouchEvent*> e) {
-	const auto point = e->touchPoints().empty()
+	const auto point = e->points().empty()
 		? std::optional<QPoint>()
-		: e->touchPoints().front().screenPos().toPoint();
+		: e->points().front().globalPosition().toPoint();
 	switch (e->type()) {
 	case QEvent::TouchBegin: {
 		if (!point || selecting()) {

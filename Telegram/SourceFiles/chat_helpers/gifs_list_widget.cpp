@@ -403,7 +403,7 @@ void GifsListWidget::mousePressEvent(QMouseEvent *e) {
 	if (e->button() != Qt::LeftButton) {
 		return;
 	}
-	_lastMousePos = e->globalPos();
+	_lastMousePos = e->globalPosition().toPoint();
 	updateSelected();
 
 	_pressed = _selected;
@@ -487,7 +487,7 @@ void GifsListWidget::mouseReleaseEvent(QMouseEvent *e) {
 		return;
 	}
 
-	_lastMousePos = e->globalPos();
+	_lastMousePos = e->globalPosition().toPoint();
 	updateSelected();
 
 	if (_selected < 0 || _selected != pressed || !activated) {
@@ -584,7 +584,7 @@ void GifsListWidget::selectInlineResult(
 }
 
 void GifsListWidget::mouseMoveEvent(QMouseEvent *e) {
-	_lastMousePos = e->globalPos();
+	_lastMousePos = e->globalPosition().toPoint();
 	updateSelected();
 }
 

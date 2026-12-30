@@ -3902,7 +3902,8 @@ void Widget::dragEnterEvent(QDragEnterEvent *e) {
 	if (_dragForward) {
 		e->setDropAction(Qt::CopyAction);
 		e->accept();
-		updateDragInScroll(_scroll->geometry().contains(e->pos()));
+		updateDragInScroll(
+			_scroll->geometry().contains(e->position().toPoint()));
 	} else if (Media::Stories::CanDropStoryMedia(session().user(), data)
 		|| ComputeMimeDataState(data) != MimeDataState::None) {
 		e->setDropAction(Qt::CopyAction);
@@ -3916,13 +3917,14 @@ void Widget::dragEnterEvent(QDragEnterEvent *e) {
 }
 
 void Widget::dragMoveEvent(QDragMoveEvent *e) {
-	if (_scroll->geometry().contains(e->pos())) {
+	const auto position = e->position().toPoint();
+	if (_scroll->geometry().contains(position)) {
 		if (_dragForward) {
 			updateDragInScroll(true);
 		} else {
 			_chooseByDragTimer.callOnce(ChoosePeerByDragTimeout);
 		}
-		const auto global = mapToGlobal(e->pos());
+		const auto global = mapToGlobal(position);
 		const auto thread = suggestionsCoverList()
 			? _suggestions->updateFromParentDrag(global)
 			: _inner->updateFromParentDrag(global);
@@ -3956,7 +3958,8 @@ bool Widget::updateStoriesDrag(not_null<QDragMoveEvent*> e) {
 	if (!Media::Stories::CanPostStory(peer)) {
 		return false;
 	}
-	if (!_stories->geometry().contains(e->pos())) {
+	const auto position = e->position().toPoint();
+	if (!_stories->geometry().contains(position)) {
 		_stories->dragLeft();
 		return false;
 	}
@@ -3964,7 +3967,7 @@ bool Widget::updateStoriesDrag(not_null<QDragMoveEvent*> e) {
 		_stories->dragLeft();
 		return false;
 	}
-	_stories->updateFromParentDrag(mapToGlobal(e->pos()));
+	_stories->updateFromParentDrag(mapToGlobal(position));
 	e->setDropAction(Qt::CopyAction);
 	return true;
 }
@@ -3973,7 +3976,7 @@ bool Widget::addStoryDragAccepted(not_null<QDropEvent*> e) const {
 	return _addStory->toggled()
 		&& !_addStory->isHidden()
 		&& _addStory->geometry().translated(
-			_searchControls->pos()).contains(e->pos())
+			_searchControls->pos()).contains(e->position().toPoint())
 		&& Media::Stories::CanPostStory(session().user())
 		&& Media::Stories::CanDropStoryMedia(session().user(), e->mimeData());
 }
@@ -4025,6 +4028,7 @@ void Widget::dropEvent(QDropEvent *e) {
 	using namespace Storage;
 
 	_chooseByDragTimer.cancel();
+	const auto position = e->position().toPoint();
 	const auto addStory = addStoryDragAccepted(e);
 	addStoryDragLeft();
 	if (addStory) {
@@ -4034,11 +4038,11 @@ void Widget::dropEvent(QDropEvent *e) {
 			controller(),
 			session().user(),
 			e->mimeData());
-	} else if (_scroll->geometry().contains(e->pos())) {
+	} else if (_scroll->geometry().contains(position)) {
 		if (_stories) {
 			_stories->dragLeft();
 		}
-		const auto globalPosition = mapToGlobal(e->pos());
+		const auto globalPosition = mapToGlobal(position);
 		const auto thread = suggestionsCoverList()
 			? _suggestions->updateFromParentDrag(globalPosition)
 			: _inner->updateFromParentDrag(globalPosition);
@@ -4061,8 +4065,8 @@ void Widget::dropEvent(QDropEvent *e) {
 			controller()->widget()->activateWindow();
 		}
 	} else if (_stories && !_stories->isHidden()
-		&& _stories->geometry().contains(e->pos())) {
-		const auto id = _stories->finishDropAt(mapToGlobal(e->pos()));
+		&& _stories->geometry().contains(position)) {
+		const auto id = _stories->finishDropAt(mapToGlobal(position));
 		const auto peer = id
 			? session().data().peer(PeerId(int64(id))).get()
 			: nullptr;
