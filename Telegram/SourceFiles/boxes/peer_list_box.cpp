@@ -1865,9 +1865,10 @@ void PeerListContent::leaveEventHook(QEvent *e) {
 }
 
 void PeerListContent::mouseMoveEvent(QMouseEvent *e) {
-	handleMouseMove(e->globalPos());
+	const auto globalPosition = e->globalPosition().toPoint();
+	handleMouseMove(globalPosition);
 	if (_dragSelectFrom) {
-		updateDragSelect(e->globalPos());
+		updateDragSelect(globalPosition);
 	}
 }
 
@@ -1968,7 +1969,7 @@ bool PeerListContent::trackRowPressFromGlobal(QPoint globalPosition) {
 
 void PeerListContent::mousePressEvent(QMouseEvent *e) {
 	_pressButton = e->button();
-	selectByMouse(e->globalPos());
+	selectByMouse(e->globalPosition().toPoint());
 	setPressed(_selected);
 	_trackPressStart = {};
 	if (const auto row = getRow(_selected.index)) {
@@ -2005,7 +2006,7 @@ void PeerListContent::mousePressEvent(QMouseEvent *e) {
 			if (_controller->rowDragSelectStart(row)) {
 				_dragSelectFrom = row->id();
 			} else if (_controller->rowTrackPress(row)) {
-				_trackPressStart = e->globalPos();
+				_trackPressStart = e->globalPosition().toPoint();
 			}
 		}
 	}

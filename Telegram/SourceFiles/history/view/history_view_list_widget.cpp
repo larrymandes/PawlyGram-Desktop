@@ -4521,7 +4521,7 @@ auto ListWidget::scrollKeyEvents() const
 
 void ListWidget::mouseDoubleClickEvent(QMouseEvent *e) {
 	registerReadMetricsActivity();
-	mouseActionStart(e->globalPos(), e->button());
+	mouseActionStart(e->globalPosition().toPoint(), e->button());
 	trySwitchToWordSelection();
 	if (!ClickHandler::getActive()
 		&& !ClickHandler::getPressed()
@@ -4924,13 +4924,14 @@ void ListWidget::mousePressEvent(QMouseEvent *e) {
 	if (e->button() == Qt::MiddleButton) {
 		mouseActionCancel();
 		ClickHandler::unpressed();
-		_middleClickAutoscroll.toggleOrBeginHold(e->globalPos());
+		_middleClickAutoscroll.toggleOrBeginHold(
+			e->globalPosition().toPoint());
 		e->accept();
 		return;
 	}
 	_mouseActive = true;
 	registerReadMetricsActivity();
-	mouseActionStart(e->globalPos(), e->button());
+	mouseActionStart(e->globalPosition().toPoint(), e->button());
 }
 
 void ListWidget::onTouchScrollTimer() {
@@ -5084,9 +5085,9 @@ void ListWidget::touchEvent(QTouchEvent *e) {
 		return;
 	}
 
-	if (!e->touchPoints().isEmpty()) {
+	if (!e->points().isEmpty()) {
 		_touchPrevPos = _touchPos;
-		_touchPos = e->touchPoints().cbegin()->screenPos().toPoint();
+		_touchPos = e->points().cbegin()->globalPosition().toPoint();
 	}
 	registerReadMetricsActivity();
 
@@ -5099,7 +5100,7 @@ void ListWidget::touchEvent(QTouchEvent *e) {
 		}
 		_widgetTouch->retire();
 		if (_touchInProgress) return;
-		if (e->touchPoints().isEmpty()) return;
+		if (e->points().isEmpty()) return;
 
 		_touchInProgress = true;
 		_horizontalScrollLocked = false;
@@ -5207,12 +5208,13 @@ void ListWidget::touchEvent(QTouchEvent *e) {
 }
 
 void ListWidget::mouseMoveEvent(QMouseEvent *e) {
-	static auto lastGlobalPosition = e->globalPos();
-	auto reallyMoved = (lastGlobalPosition != e->globalPos());
+	const auto globalPosition = e->globalPosition().toPoint();
+	static auto lastGlobalPosition = globalPosition;
+	auto reallyMoved = (lastGlobalPosition != globalPosition);
 	if (_middleClickAutoscroll.active()) {
 		if (reallyMoved) {
 			_mouseActive = true;
-			lastGlobalPosition = e->globalPos();
+			lastGlobalPosition = globalPosition;
 		}
 		e->accept();
 		return;
@@ -5224,14 +5226,14 @@ void ListWidget::mouseMoveEvent(QMouseEvent *e) {
 	if (reallyMoved) {
 		_mouseActive = true;
 		registerReadMetricsActivity();
-		lastGlobalPosition = e->globalPos();
+		lastGlobalPosition = globalPosition;
 		if (!buttonsPressed
 			|| (_scrollDateLink
 				&& ClickHandler::getPressed() == _scrollDateLink)) {
 			keepScrollDateForNow();
 		}
 	}
-	mouseActionUpdate(e->globalPos());
+	mouseActionUpdate(globalPosition);
 }
 
 void ListWidget::mouseReleaseEvent(QMouseEvent *e) {
@@ -5245,7 +5247,7 @@ void ListWidget::mouseReleaseEvent(QMouseEvent *e) {
 		return;
 	}
 	registerReadMetricsActivity();
-	mouseActionFinish(e->globalPos(), e->button());
+	mouseActionFinish(e->globalPosition().toPoint(), e->button());
 	_widgetTouch->mouseRelease(e->button());
 	if (!rect().contains(e->pos())) {
 		leaveEvent(e);
