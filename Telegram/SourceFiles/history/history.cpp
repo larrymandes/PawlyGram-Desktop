@@ -3724,7 +3724,7 @@ void History::cacheTopPromotion(
 
 QStringView History::topPromotionType() const {
 	return topPromotionAboutShown()
-		? base::StringViewMid(_topPromotedType, 5)
+		? QStringView(_topPromotedType).mid(5)
 		: QStringView(_topPromotedType);
 }
 
