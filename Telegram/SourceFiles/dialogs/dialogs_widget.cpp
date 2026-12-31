@@ -4314,9 +4314,11 @@ bool Widget::applySearchState(SearchState state) {
 		}
 		hideChildList();
 	}
+	const auto history = state.inChat.owningHistory();
+	const auto chatFolder = history ? history->folder() : state.inChat.folder();
 	if (state.inChat
 		&& _layout == Layout::Main
-		&& state.inChat.folder() != _openedFolder) {
+		&& chatFolder != _openedFolder) {
 		controller()->closeFolder();
 	}
 
