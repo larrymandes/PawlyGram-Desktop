@@ -1,104 +1,39 @@
-# [Telegram Desktop][telegram_desktop] – Official Messenger
+<p align="center">
+  <a href="https://pawlygram.lol/"><img src=".github/pawlygram.jpg" width="100%" alt="PawlyGram — Telegram с клипами для Windows. Версия в разработке"></a>
+</p>
 
-This is the complete source code and the build instructions for the official [Telegram][telegram] messenger desktop client, based on the [Telegram API][telegram_api] and the [MTProto][telegram_proto] secure protocol.
+<p align="center">
+  <a href="https://pawlygram.lol/#windows"><strong>Страница проекта</strong></a> · <a href="https://t.me/pawlygram">Новости</a> · <a href="https://t.me/pawlygrambot?start=feedback">Предложить идею</a> · <a href="https://github.com/larrymandes/PawlyGram-iOS/releases/latest">Бета для iOS</a> · <a href="README.en.md">English</a>
+</p>
 
-[![Version](https://badge.fury.io/gh/telegramdesktop%2Ftdesktop.svg)](https://github.com/telegramdesktop/tdesktop/releases)
-[![Build Status](https://github.com/telegramdesktop/tdesktop/workflows/Windows./badge.svg)](https://github.com/telegramdesktop/tdesktop/actions)
-[![Build Status](https://github.com/telegramdesktop/tdesktop/workflows/MacOS./badge.svg)](https://github.com/telegramdesktop/tdesktop/actions)
-[![Build Status](https://github.com/telegramdesktop/tdesktop/workflows/Linux./badge.svg)](https://github.com/telegramdesktop/tdesktop/actions)
-[![Built with Depot](https://img.shields.io/badge/Built%20with-Depot.dev-46A75A)](https://depot.dev)
+**PawlyGram для Windows** — будущая версия неофициального клиента Telegram с вкладкой **Клипы**. На компьютере хочется оставить переписку перед глазами и смотреть ролики рядом с ней. Для версии под Windows планируем отдельную ленту и мини-плеер поверх чатов.
 
-[![Preview of Telegram Desktop][preview_image]][preview_image_url]
+**Статус проекта.** В этом репозитории пока лежат исходники [Telegram Desktop](https://github.com/telegramdesktop/tdesktop). Клипы ещё не перенесены. Публичного установщика для Windows пока нет. На обложке показан эскиз. О первой сборке сообщим в [канале PawlyGram](https://t.me/pawlygram).
 
-The source code is published under GPLv3 with OpenSSL exception, the license is available [here][license].
+## Что планируем перенести с iOS
 
-## Supported systems
+| Раздел | Как он будет работать |
+| --- | --- |
+| **Друзья** | Смотрите ролики, которыми вы обменивались в чатах. По имени отправителя можно вернуться к исходному сообщению. |
+| **Для вас** | Выбирайте интересные темы и скрывайте авторов. В меню клипа можно узнать, почему он попал в ленту. |
+| **Нравится** | Возвращайтесь к видео и фотоподборкам, которые отметили сердечком. |
+| **Обсуждения** | Читайте комментарии Telegram под клипами из канала и отвечайте в своей ветке. |
+| **Мини-плеер** | Оставьте ролик в небольшом окне, пока читаете чаты. |
 
-The latest version is available for
+Попробуйте [интерактивное демо](https://pawlygram.lol/) в браузере. В нём показан интерфейс iOS с вымышленными чатами. Если для Windows вам важна конкретная функция, [напишите нам](https://t.me/pawlygrambot?start=feedback). Укажите платформу и расскажите, в какой ситуации она пригодилась бы.
 
-* [Windows 7 and above (64 bit)](https://telegram.org/dl/desktop/win64) ([portable](https://telegram.org/dl/desktop/win64_portable))
-* [Windows 7 and above (32 bit)](https://telegram.org/dl/desktop/win) ([portable](https://telegram.org/dl/desktop/win_portable))
-* [macOS 10.13 and above](https://telegram.org/dl/desktop/mac)
-* [Linux static build for 64 bit](https://telegram.org/dl/desktop/linux)
-* [Snap](https://snapcraft.io/telegram-desktop)
-* [Flatpak](https://flathub.org/apps/details/org.telegram.desktop)
+## Платформы
 
-## Old system versions
+- [iOS](https://github.com/larrymandes/PawlyGram-iOS) · [публичная бета](https://github.com/larrymandes/PawlyGram-iOS/releases/latest)
+- [Android](https://github.com/larrymandes/PawlyGram-Android) · в разработке
+- [Windows](https://github.com/larrymandes/PawlyGram-Desktop) · в разработке
 
-Version **4.9.9** was the last that supports older systems
+## Разработчикам
 
-* [macOS 10.12](https://github.com/telegramdesktop/tdesktop/releases/tag/v4.9.9)
-* [Linux with glibc < 2.28 static build](https://github.com/telegramdesktop/tdesktop/releases/tag/v4.9.9)
+[Исходный README проекта Telegram Desktop](README.upstream.md) сохранён вместе с инструкциями и благодарностями. Инструкции относятся к базовому клиенту Telegram. Для собственной сборки [получите свои параметры приложения](https://core.telegram.org/api/obtaining_api_id).
 
-Version **2.4.4** was the last that supports older systems
+[Сборка для Windows](docs/building-win.md) · [Параметры Telegram API](docs/api_credentials.md) · [Зависимости и лицензии](README.upstream.md#third-party)
 
-* [OS X 10.10 and 10.11](https://updates.tdesktop.com/tosx/tsetup-osx.2.4.4.dmg)
-* [Linux static build for 32 bit](https://updates.tdesktop.com/tlinux32/tsetup32.2.4.4.tar.xz)
+## Лицензия и материалы
 
-Version **1.8.15** was the last that supports older systems
-
-* [Windows XP and Vista](https://updates.tdesktop.com/tsetup/tsetup.1.8.15.exe) ([portable](https://updates.tdesktop.com/tsetup/tportable.1.8.15.zip))
-* [OS X 10.8 and 10.9](https://updates.tdesktop.com/tmac/tsetup.1.8.15.dmg)
-* [OS X 10.6 and 10.7](https://updates.tdesktop.com/tmac32/tsetup32.1.8.15.dmg)
-
-## Third-party
-
-* Qt 6 ([LGPL](http://doc.qt.io/qt-6/lgpl.html)) slightly patched
-* OpenSSL 3.2.1 ([Apache License 2.0](https://openssl-library.org/source/license/apache-license-2.0.txt))
-* WebRTC ([New BSD License](https://github.com/desktop-app/tg_owt/blob/master/LICENSE))
-* zlib ([zlib License](http://www.zlib.net/zlib_license.html))
-* LZMA SDK 9.20 ([public domain](http://www.7-zip.org/sdk.html))
-* liblzma ([public domain](http://tukaani.org/xz/))
-* Google Breakpad ([License](https://chromium.googlesource.com/breakpad/breakpad/+/master/LICENSE))
-* Google Crashpad ([Apache License 2.0](https://chromium.googlesource.com/crashpad/crashpad/+/master/LICENSE))
-* GYP ([BSD License](https://github.com/bnoordhuis/gyp/blob/master/LICENSE))
-* Ninja ([Apache License 2.0](https://github.com/ninja-build/ninja/blob/master/COPYING))
-* OpenAL Soft ([LGPL](https://github.com/kcat/openal-soft/blob/master/COPYING))
-* Opus codec ([BSD License](http://www.opus-codec.org/license/))
-* FFmpeg ([LGPL](https://www.ffmpeg.org/legal.html))
-* Guideline Support Library ([MIT License](https://github.com/Microsoft/GSL/blob/master/LICENSE))
-* Range-v3 ([Boost License](https://github.com/ericniebler/range-v3/blob/master/LICENSE.txt))
-* Open Sans font ([Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0.html))
-* Vazirmatn font ([SIL Open Font License 1.1](https://github.com/rastikerdar/vazirmatn/blob/master/OFL.txt))
-* Emoji alpha codes ([MIT License](https://github.com/joypixels/emoji-toolkit/blob/master/extras/alpha-codes/LICENSE.md))
-* xxHash ([BSD License](https://github.com/Cyan4973/xxHash/blob/dev/LICENSE))
-* QR Code generator ([MIT License](https://github.com/nayuki/QR-Code-generator#license))
-* CMake ([New BSD License](https://github.com/Kitware/CMake/blob/master/Copyright.txt))
-* Hunspell ([LGPL](https://github.com/hunspell/hunspell/blob/master/COPYING.LESSER))
-* zxcvbn-c ([MIT License](https://github.com/tsyrogit/zxcvbn-c/blob/master/LICENSE.txt))
-* twidget ([BSD 3-Clause License](https://github.com/TelegramMessenger/twidget/blob/main/LICENSE))
-* litehtml ([BSD 3-Clause License](https://github.com/litehtml/litehtml/blob/master/LICENSE))
-* Gumbo ([Apache License 2.0](https://github.com/google/gumbo-parser/blob/master/COPYING))
-* Nova ([Mozilla Public License 2.0](https://github.com/trynova/nova/blob/main/LICENSE.md))
-* FrequencyWords by Hermit Dave ([Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/))
-
-## Build instructions
-
-* [Windows][win]
-* [macOS][mac]
-* [GNU/Linux using Docker][linux]
-
-[//]: # (LINKS)
-[telegram]: https://telegram.org
-[telegram_desktop]: https://desktop.telegram.org
-[telegram_api]: https://core.telegram.org
-[telegram_proto]: https://core.telegram.org/mtproto
-[license]: LICENSE
-[win]: docs/building-win.md
-[mac]: docs/building-mac.md
-[linux]: docs/building-linux.md
-[preview_image]: https://github.com/telegramdesktop/tdesktop/blob/dev/docs/assets/preview.png "Preview of Telegram Desktop"
-[preview_image_url]: https://raw.githubusercontent.com/telegramdesktop/tdesktop/dev/docs/assets/preview.png
-
-## Thanks to
-
-<a href="https://depot.dev">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://depot.dev/assets/brand/1693758816/depot-logo-horizontal-on-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://depot.dev/assets/brand/1693758816/depot-logo-horizontal-on-light.svg">
-    <img alt="Depot" src="https://depot.dev/assets/brand/1693758816/depot-logo-horizontal-on-light.svg" width="150">
-  </picture>
-</a>
-
-CI infrastructure sponsored by [Depot](https://depot.dev) — fast GitHub Actions runners.
-
+Условия использования кода указаны в [LICENSE](LICENSE). PawlyGram — независимый проект, не связанный с Telegram или TikTok официально. Права на ролики, музыку, фотографии и другие материалы остаются у их правообладателей. Лицензия на код не распространяется на эти материалы.
