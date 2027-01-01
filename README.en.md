@@ -10,6 +10,12 @@
 
 **Project status.** This repository currently contains the upstream [Telegram Desktop](https://github.com/telegramdesktop/tdesktop) source. Clips have yet to be ported, and there is no public PawlyGram Windows installer yet. The banner shows a design concept. Follow the [PawlyGram channel](https://t.me/pawlygram) for the first build.
 
+https://github.com/user-attachments/assets/ac42f597-3f08-474a-ac10-b0ae58797220
+
+<p align="center">
+  <strong>Clips on iOS</strong> · 0:24 · 🔊 Turn on sound for the dog’s reply
+</p>
+
 ## Features planned from the iOS app
 
 | Section | What you’ll be able to do |

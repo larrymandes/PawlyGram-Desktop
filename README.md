@@ -10,6 +10,12 @@
 
 **Статус проекта.** В этом репозитории пока лежат исходники [Telegram Desktop](https://github.com/telegramdesktop/tdesktop). Клипы ещё не перенесены. Публичного установщика для Windows пока нет. На обложке показан эскиз. О первой сборке сообщим в [канале PawlyGram](https://t.me/pawlygram).
 
+https://github.com/user-attachments/assets/ac42f597-3f08-474a-ac10-b0ae58797220
+
+<p align="center">
+  <strong>Клипы на iOS</strong> · 0:24 · 🔊 Включите звук, чтобы услышать ответ пса
+</p>
+
 ## Что планируем перенести с iOS
 
 | Раздел | Как он будет работать |
