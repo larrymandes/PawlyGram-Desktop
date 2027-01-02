@@ -19,7 +19,7 @@ jobs:
       SDK_VERSION: 10.0.26100.0
       TOOLSET: '14.44'
       # Bump if checkpoint contents or preparation/pruning semantics change.
-      SDK_RECIPE: '1'
+      SDK_RECIPE: '2'
       SKIP_DUMPSYMS: '1'
       CARGO_INCREMENTAL: '0'
       CMAKE_BUILD_PARALLEL_LEVEL: '4'
@@ -34,7 +34,7 @@ jobs:
           git config --global user.name 'PawlyGram CI'
           git config --global user.email 'ci@users.noreply.github.com'
           # Only unused preinstalled SDKs on this ephemeral public runner.
-          foreach ($dir in 'C:\Android\android-sdk','C:\Miniconda','C:\ProgramData\DockerDesktop','C:\hostedtoolcache\windows\Go','C:\Program Files\PostgreSQL','C:\vcpkg') {
+          foreach ($dir in 'C:\Android\android-sdk','C:\Miniconda','C:\ProgramData\DockerDesktop','C:\hostedtoolcache\windows\Go','C:\Program Files\PostgreSQL','C:\vcpkg','C:\msys64','C:\ghcup','C:\cabal','C:\Program Files\R','C:\Program Files (x86)\R','C:\Program Files\Google\Chrome','C:\Program Files\Mozilla Firefox','C:\Program Files\dotnet') {
             if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
           }
           Write-Host ('Scratch disk free: {0:N1} GiB' -f ((Get-PSDrive C).Free/1GB))
@@ -104,8 +104,39 @@ jobs:
         working-directory: TBuild/src
         run: |
           $recipe = '.\Telegram\build\prepare\win.bat'
+          function Invoke-Prep([string[]]$stages) {
+            # prepare.py calls Windows PowerShell 5.1. Inheriting pwsh 7's
+            # module path loads an incompatible Archive module (run
+            # 53359955620: ExtractToDirectory overload missing, jom absent).
+            $saved = $env:PSModulePath
+            try {
+              $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+              & $recipe @stages silent
+              if ($LASTEXITCODE -ne 0) { throw "Dependency recipe failed: $LASTEXITCODE" }
+            } finally { $env:PSModulePath = $saved }
+          }
           if ($env:STAGE -eq 'media') {
-            $names = 'patches msys64 python NuGet jom gyp rust lzma zlib mozjpeg openssl3 opus rnnoise gas-preprocessor dav1d openh264 libavif libwebp libjxl libvpx liblcms2 nv-codec-headers ffmpeg libheif openal-soft breakpad' -split ' '
+            Invoke-Prep @('jom')
+            $jom = '..\ThirdParty\jom\jom.exe'
+            # Checked against the root member in the official Qt archive
+            # jom_1_1_3.zip SHA256 128fdd846fe24f8594eed37d1d8929a0ea78df563537c0c1b1861a635013fff8.
+            $jomHash = '700943516856c15675212bbcecc4e3d7580514456f8b6f09d634e98e25296ad4'
+            if (!(Test-Path $jom) -or (Get-FileHash $jom -Algorithm SHA256).Hash -ne $jomHash) {
+              # The legacy helper can report success on a nonterminating
+              # extraction error. Recover only the pinned root executable.
+              $zip = Join-Path $env:RUNNER_TEMP pawly-jom-1.1.3.zip
+              curl.exe --fail --location --retry 3 'https://master.qt.io/official_releases/jom/jom_1_1_3.zip' --output $zip
+              if ($LASTEXITCODE -ne 0 -or (Get-FileHash $zip -Algorithm SHA256).Hash -ne '128fdd846fe24f8594eed37d1d8929a0ea78df563537c0c1b1861a635013fff8') { throw 'Official jom ZIP verification failed.' }
+              $dir = New-Item -ItemType Directory -Force '..\ThirdParty\jom'
+              $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+              try {
+                $entry = $archive.GetEntry('jom.exe')
+                if (!$entry -or $entry.Length -ne 2750464) { throw 'Unexpected jom archive layout.' }
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $dir.FullName jom.exe), $true)
+              } finally { $archive.Dispose() }
+            }
+            if ((Get-FileHash $jom -Algorithm SHA256).Hash -ne $jomHash) { throw 'Pinned native jom.exe failed verification.' }
+            $names = 'patches msys64 python NuGet gyp rust lzma zlib mozjpeg openssl3 opus rnnoise gas-preprocessor dav1d openh264 libavif libwebp libjxl libvpx liblcms2 nv-codec-headers ffmpeg libheif openal-soft breakpad' -split ' '
           } elseif ($env:STAGE -eq 'qt') {
             $qt = python -c "import sys,os;sys.path.insert(0,'Telegram/build');import qt_version;qt_version.resolve('x64');print(os.environ['QT'])"
             if ($LASTEXITCODE -ne 0 -or $qt -notmatch '^\d+\.\d+\.\d+$') { throw 'Cannot determine pinned Qt version.' }
@@ -115,8 +146,7 @@ jobs:
             # stage keys and builds any dependency introduced since this split.
             $names = @()
           }
-          & $recipe @names silent
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Invoke-Prep $names
       - name: Prune compiler intermediates, retaining native inputs for later stages
         if: steps.state.outputs.prepare == 'true'
         shell: bash
