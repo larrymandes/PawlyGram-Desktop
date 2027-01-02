@@ -1,0 +1,3 @@
+PawlyGram Windows x64 development validation
+Source commit: 2c03e05a0b44ba609fcbddf04f139821cb0a0b8e
+Configuration: unsigned, account-isolated, test-only
