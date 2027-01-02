@@ -1,0 +1,231 @@
+name: PawlyGram native Windows stage
+on:
+  workflow_call:
+    inputs:
+      stage: { required: true, type: string }
+      distribution: { required: false, type: boolean, default: false }
+    secrets:
+      api_id: { required: false }
+      api_hash: { required: false }
+permissions: { contents: read }
+jobs:
+  native:
+    name: Windows x64 / ${{ inputs.stage }}
+    if: github.repository == 'larrymandes/PawlyGram-Desktop' && github.ref == 'refs/heads/pawlygram/windows-ci'
+    runs-on: windows-2025
+    timeout-minutes: 360
+    env:
+      STAGE: ${{ inputs.stage }}
+      SDK_VERSION: 10.0.26100.0
+      TOOLSET: '14.44'
+      # Bump if checkpoint contents or preparation/pruning semantics change.
+      SDK_RECIPE: '1'
+      SKIP_DUMPSYMS: '1'
+      CARGO_INCREMENTAL: '0'
+      CMAKE_BUILD_PARALLEL_LEVEL: '4'
+    steps:
+      - name: Short paths on the disposable hosted VM
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:USERPROFILE TBuild
+          New-Item -ItemType Directory -Force "$root\Libraries\win64","$root\ThirdParty" | Out-Null
+          New-Item -ItemType Junction -Path "$env:GITHUB_WORKSPACE\TBuild" -Target $root | Out-Null
+          git config --global core.longpaths true
+          git config --global user.name 'PawlyGram CI'
+          git config --global user.email 'ci@users.noreply.github.com'
+          # Only unused preinstalled SDKs on this ephemeral public runner.
+          foreach ($dir in 'C:\Android\android-sdk','C:\Miniconda','C:\ProgramData\DockerDesktop','C:\hostedtoolcache\windows\Go','C:\Program Files\PostgreSQL','C:\vcpkg') {
+            if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+          }
+          Write-Host ('Scratch disk free: {0:N1} GiB' -f ((Get-PSDrive C).Free/1GB))
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: TBuild/src
+          persist-credentials: false
+      - name: Fetch pinned public submodules
+        shell: bash
+        working-directory: TBuild/src
+        run: |
+          set -euo pipefail
+          git submodule update --init --recursive --depth 1 --jobs 4
+      - uses: Eden-CI/msvc-dev-cmd@1bd71f95d6f3d1b2b3395b335cc63bcdc90cf223
+        with:
+          arch: x64
+          sdk: ${{ env.SDK_VERSION }}
+          toolset: ${{ env.TOOLSET }}
+      - name: Identify the dependency graph and toolset
+        id: graph
+        shell: pwsh
+        working-directory: TBuild/src
+        run: |
+          if ($env:Platform -ne 'x64' -or -not $env:VCToolsVersion.StartsWith('14.44.')) { throw 'MSVC x64 v143 14.44 is required.' }
+          $stages = 'media','qt','rtc','client'
+          $n = [array]::IndexOf($stages, $env:STAGE)
+          if ($n -lt 0) { throw 'Unknown dependency stage.' }
+          # Git tree hashes include the cmake_helpers and patches gitlinks.
+          $ids = git ls-tree HEAD Telegram/build/prepare Telegram/build/qt_version.py cmake Telegram/ThirdParty/patches
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $py = python -V
+          $inputs = ($ids -join [Environment]::NewLine) + $env:SDK_VERSION + $env:VCToolsVersion + $py + $env:SDK_RECIPE
+          $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($inputs))).ToLower()
+          $prefix = "pawly-x64-$hash"
+          $keys = 2,1,0 | ForEach-Object { "$prefix-s$_" }
+          "key=$prefix-s$([Math]::Min($n,2))" >> $env:GITHUB_OUTPUT
+          "prefix=$prefix-s" >> $env:GITHUB_OUTPUT
+          "rank=$n" >> $env:GITHUB_OUTPUT
+          "restore<<LINES" >> $env:GITHUB_OUTPUT
+          $keys >> $env:GITHUB_OUTPUT
+          "LINES" >> $env:GITHUB_OUTPUT
+      - name: Restore compatible dependency checkpoint (never cache application binaries)
+        id: sdk
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            TBuild/ThirdParty
+            TBuild/Libraries/win64
+          key: ${{ steps.graph.outputs.key }}
+          restore-keys: ${{ steps.graph.outputs.restore }}
+      - name: Validate checkpoint order
+        id: state
+        shell: pwsh
+        env:
+          MATCH: ${{ steps.sdk.outputs.cache-matched-key }}
+          PREFIX: ${{ steps.graph.outputs.prefix }}
+          RANK: ${{ steps.graph.outputs.rank }}
+        run: |
+          $current = if (!$env:MATCH) { -1 } elseif ($env:MATCH.StartsWith($env:PREFIX)) { [int]$env:MATCH.Substring($env:PREFIX.Length) } else { throw 'Unknown cache family.' }
+          $wanted = [int]$env:RANK
+          if ($current -lt ($wanted - 1)) { throw "Required prior dependency checkpoint is missing ($current < $($wanted-1)). Re-run its stage." }
+          "prepare=$(($wanted -lt 3 -and $current -lt $wanted).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "Restored checkpoint $current; requested stage $wanted."
+      - name: Build assigned native dependency stage using upstream prepare.py
+        if: steps.state.outputs.prepare == 'true'
+        shell: pwsh
+        working-directory: TBuild/src
+        run: |
+          $recipe = '.\Telegram\build\prepare\win.bat'
+          if ($env:STAGE -eq 'media') {
+            $names = 'patches msys64 python NuGet jom gyp rust lzma zlib mozjpeg openssl3 opus rnnoise gas-preprocessor dav1d openh264 libavif libwebp libjxl libvpx liblcms2 nv-codec-headers ffmpeg libheif openal-soft breakpad' -split ' '
+          } elseif ($env:STAGE -eq 'qt') {
+            $qt = python -c "import sys,os;sys.path.insert(0,'Telegram/build');import qt_version;qt_version.resolve('x64');print(os.environ['QT'])"
+            if ($LASTEXITCODE -ne 0 -or $qt -notmatch '^\d+\.\d+\.\d+$') { throw 'Cannot determine pinned Qt version.' }
+            $names = 'qt6_windows7','tg_angle',"qt_$qt"
+          } else {
+            # No named filter on the final pass: upstream verifies its own
+            # stage keys and builds any dependency introduced since this split.
+            $names = @()
+          }
+          & $recipe @names silent
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Prune compiler intermediates, retaining native inputs for later stages
+        if: steps.state.outputs.prepare == 'true'
+        shell: bash
+        working-directory: TBuild/src
+        run: |
+          set -euo pipefail
+          bash Telegram/build/libraries_prune.sh ../Libraries/win64 tdesktop_rust/out \
+            -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.dll' \
+            -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' \
+            -o -name '*.pc' -o -name '*.patch' -o -path '*/include/*' -o -path '*/objects-*' \
+            -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' \
+            -o -path '*/src/wallet_engine/*'
+      - name: Persist completed stage before any subsequent build can fail
+        if: steps.state.outputs.prepare == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            TBuild/ThirdParty
+            TBuild/Libraries/win64
+          key: ${{ steps.graph.outputs.key }}
+      - name: Configure account-isolated Release
+        if: inputs.stage == 'client'
+        shell: pwsh
+        env:
+          DISTRIBUTION: ${{ inputs.distribution && '1' || '0' }}
+          APP_ID: ${{ inputs.distribution && secrets.api_id || '' }}
+          APP_HASH: ${{ inputs.distribution && secrets.api_hash || '' }}
+        working-directory: TBuild/src/Telegram
+        run: |
+          $api = @('-DTDESKTOP_API_TEST=ON')
+          $flavor = 'validation-only'
+          if ($env:DISTRIBUTION -eq '1') {
+            if ($env:APP_ID -notmatch '^[1-9]\d*$' -or $env:APP_HASH -notmatch '^[a-fA-F0-9]{32}$') { throw 'Set the two PawlyGram-specific Telegram app secrets before a distribution build.' }
+            $api = @("-DTDESKTOP_API_ID=$env:APP_ID", "-DTDESKTOP_API_HASH=$env:APP_HASH")
+            $flavor = 'portable'
+          }
+          & .\configure.bat x64 @api '-DCMAKE_CONFIGURATION_TYPES=Release' '-DDESKTOP_APP_DISABLE_AUTOUPDATE=ON' '-DDESKTOP_APP_DISABLE_CRASH_REPORTS=ON'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "FLAVOR=$flavor" >> $env:GITHUB_ENV
+      - name: Compile the real desktop executable
+        if: inputs.stage == 'client'
+        shell: pwsh
+        working-directory: TBuild/src
+        run: |
+          cmake --build out --config Release --target Telegram --parallel 4
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run PawlyGram offline regressions on Windows when port sources are present
+        if: inputs.stage == 'client'
+        shell: pwsh
+        working-directory: TBuild/src
+        run: |
+          if (!(Test-Path 'Telegram/SourceFiles/pawlygram')) { Write-Host 'Clean baseline: no PawlyGram source to test.'; exit 0 }
+          $driver = '.github/pawlygram-ci/test.ps1'
+          if (!(Test-Path $driver)) { throw 'Port sources exist but their Windows regression driver is missing.' }
+          & "./$driver"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package isolated portable
+        if: inputs.stage == 'client'
+        shell: pwsh
+        run: |
+          $name = "PawlyGram-Windows-x64-$env:FLAVOR-$($env:GITHUB_SHA.Substring(0,12))"
+          $folder = 'staging\PawlyGram'
+          New-Item -ItemType Directory -Force "$folder\TelegramForcePortable","$folder\modules\x64",dist | Out-Null
+          Copy-Item TBuild\src\out\Release\Telegram.exe $folder
+          Copy-Item TBuild\src\out\Release\modules\x64\TelegramWidgetHelper.exe "$folder\modules\x64" -ErrorAction Stop
+          Copy-Item TBuild\src\LICENSE,TBuild\src\LEGAL $folder
+          Set-Content -Path "$folder\TelegramForcePortable\README.txt" -Value 'PawlyGram stores its local profile here. Keep this folder beside the executable.'
+          Set-Content -Path "$folder\BUILD.txt" -Value ("Source: https://github.com/" + $env:GITHUB_REPOSITORY + "/commit/" + $env:GITHUB_SHA),("Configuration: x64 Release, unsigned, " + $env:FLAVOR),("Actions run: " + $env:GITHUB_RUN_ID)
+          if ($env:FLAVOR -eq 'validation-only') { Add-Content "$folder\BUILD.txt" 'Validation build with Telegram test-only API credentials. Not for distribution.' }
+          Compress-Archive -Path $folder -DestinationPath "dist\$name.zip"
+          $digest = (Get-FileHash "dist\$name.zip" -Algorithm SHA256).Hash.ToLower()
+          "$digest  $name.zip" | Set-Content "dist\SHA256SUMS.txt" -Encoding ascii
+          "PACKAGE=$name" >> $env:GITHUB_ENV
+      - name: Verify native x64 executable and isolated first-run window
+        if: inputs.stage == 'client'
+        shell: pwsh
+        run: |
+          $unpack = "$env:RUNNER_TEMP\pawly-smoke"
+          Expand-Archive -LiteralPath "dist\$env:PACKAGE.zip" -DestinationPath $unpack
+          $exe = Get-Item "$unpack\PawlyGram\Telegram.exe" -ErrorAction Stop
+          $helper = Get-Item "$unpack\PawlyGram\modules\x64\TelegramWidgetHelper.exe" -ErrorAction Stop
+          if ($helper.Length -lt 4096) { throw 'Empty widget helper.' }
+          $s = [IO.BinaryReader]::new($exe.OpenRead())
+          try {
+            if ($s.ReadUInt16() -ne 0x5a4d) { throw 'Not an MZ executable' }
+            $s.BaseStream.Position = 0x3c
+            $s.BaseStream.Position = $s.ReadUInt32()
+            if ($s.ReadUInt32() -ne 0x4550 -or $s.ReadUInt16() -ne 0x8664) { throw 'Not an AMD64 PE executable' }
+          } finally { $s.Dispose() }
+          $profile = Join-Path $exe.DirectoryName TelegramForcePortable
+          if (Test-Path "$profile\tdata") { throw 'Archive contains a profile.' }
+          $proc = Start-Process $exe.FullName -ArgumentList '-many','-noupdate' -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(90)
+            do {
+              Start-Sleep -Seconds 1
+              $proc.Refresh()
+              if ($proc.HasExited) { throw "App exited before showing a window (code $($proc.ExitCode))" }
+              $ready = $proc.MainWindowHandle -ne 0 -and $proc.Responding -and (Test-Path "$profile\tdata")
+            } until ($ready -or (Get-Date) -ge $deadline)
+            if (!$ready) { throw 'No responsive native window with a fresh isolated profile.' }
+          } finally { if (!$proc.HasExited) { $proc.Kill(); $proc.WaitForExit() } }
+          Write-Host 'Verified: AMD64 PE, responsive first-run window, isolated tdata. No login or feed claim.'
+      - name: Upload only the reviewed portable and its checksum
+        if: inputs.stage == 'client'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ env.PACKAGE }}
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

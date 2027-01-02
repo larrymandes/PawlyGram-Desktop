@@ -1,0 +1,33 @@
+name: PawlyGram Windows x64
+on:
+  push:
+    branches: ['pawlygram/windows-ci']
+    paths:
+      - '.github/workflows/pawlygram-windows*.yml'
+      - '.github/pawlygram-ci/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pawlygram-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+# Validation is the default. Only a reviewed push to the named branch can
+# use this lane. No PR trigger, deployment, signing, or notification.
+jobs:
+  media:
+    if: github.repository == 'larrymandes/PawlyGram-Desktop' && github.ref == 'refs/heads/pawlygram/windows-ci'
+    uses: ./.github/workflows/pawlygram-windows-sdk.yml
+    with: { stage: media }
+  qt:
+    needs: media
+    uses: ./.github/workflows/pawlygram-windows-sdk.yml
+    with: { stage: qt }
+  rtc:
+    needs: qt
+    uses: ./.github/workflows/pawlygram-windows-sdk.yml
+    with: { stage: rtc }
+  client:
+    needs: rtc
+    uses: ./.github/workflows/pawlygram-windows-sdk.yml
+    with: { stage: client }
