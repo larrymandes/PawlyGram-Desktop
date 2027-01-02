@@ -24,6 +24,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_unread_value.h"
 #include "data/data_user.h"
 #include "dialogs/dialogs_loading_skeleton.h"
+#include "boxes/contacts_box.h"
+#include "calls/calls_box_controller.h"
+#include "lang/lang_instance.h"
+#include "main/main_session_settings.h"
+#include "pawlygram/clips_section.h"
+#include "window/section_memento.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "mainwindow.h"
@@ -211,6 +217,7 @@ void FiltersMenu::setup() {
 		if (!_list) {
 			return;
 		}
+		setupPawlyShortcuts();
 		_setup = prepareButton(
 			_container,
 			-1,
@@ -473,9 +480,50 @@ void FiltersMenu::refresh() {
 	}
 }
 
+void FiltersMenu::setupPawlyShortcuts() {
+	// Actions stay out of the reorderable folder list and its roving
+	// keyboard focus. The Edit button remains the last item in the sidebar.
+	_shortcuts = nullptr;
+	_shortcuts = base::unique_qptr<Ui::VerticalLayout>(
+		_container->insert(1, object_ptr<Ui::VerticalLayout>(_container)));
+	_shortcuts->setVisualTabOrder(true);
+	const auto shortcut = [&](QString title, const style::icon *icon,
+			bool Pawlygram::Clips::Preferences::*shown, Fn<void()> go) {
+		const auto parent = _shortcuts.get();
+		const auto wrap = parent->add(object_ptr<Ui::SlideWrap<Ui::SideBarButton>>(
+			parent, object_ptr<Ui::SideBarButton>(
+				parent, TextWithEntities{ title }, buttonStyle())));
+		const auto button = wrap->entity();
+		const auto mode = tabsMode();
+		button->setAccessibleName(title);
+		button->setShowIcon(mode != Ui::ChatsFiltersTabsMode::TextOnly);
+		button->setShowText(mode != Ui::ChatsFiltersTabsMode::IconsOnly);
+		button->setIconOverride(icon, icon);
+		button->setClickedCallback(std::move(go));
+		wrap->toggleOn(_session->session().settings().clipsPreferencesValue()
+			| rpl::map([=](const auto &p) { return p.*shown; })
+			| rpl::distinct_until_changed());
+		wrap->finishAnimating();
+	};
+	const auto russian = Lang::GetInstance().id().startsWith(u"ru", Qt::CaseInsensitive);
+	shortcut(russian ? u"Клипы"_q : u"Clips"_q, &st::menuIconShowAll,
+		&Pawlygram::Clips::Preferences::clipsTab, [=] {
+			_session->showSection(Pawlygram::Clips::MakeSection());
+		});
+	shortcut(tr::lng_menu_contacts(tr::now), &st::menuIconUserShow,
+		&Pawlygram::Clips::Preferences::contactsTab, [=] {
+			_session->show(PrepareContactsBox(_session));
+		});
+	shortcut(tr::lng_menu_calls(tr::now), &st::menuIconPhone,
+		&Pawlygram::Clips::Preferences::callsTab, [=] {
+			::Calls::ShowCallsBox(_session);
+		});
+}
+
 void FiltersMenu::setupList() {
 	_list = _container->add(object_ptr<TabListLayout>(_container));
 	_list->setAccessibleName(tr::lng_filters_title(tr::now));
+	setupPawlyShortcuts();
 	_setup = prepareButton(
 		_container,
 		-1,

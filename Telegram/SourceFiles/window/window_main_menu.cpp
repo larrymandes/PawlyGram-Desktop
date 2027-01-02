@@ -7,12 +7,16 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/window_main_menu.h"
 
+#include "pawlygram/clips_section.h"
+#include "settings/sections/settings_pawlygram_clips.h"
+#include "window/section_memento.h"
 #include "api/api_news_feed.h"
 #include "apiwrap.h"
 #include "base/event_filter.h"
 #include "base/qt_signal_producer.h"
 #include "boxes/about_box.h"
 #include "boxes/contacts_box.h"
+#include "boxes/connection_box.h"
 #include "boxes/premium_preview_box.h"
 #include "calls/group/calls_group_common.h"
 #include "calls/calls_box_controller.h"
@@ -761,6 +765,16 @@ void MainMenu::setupMenu() {
 			controller->window().hideSettingsAndLayer();
 			Wallet::ShowWallet(session);
 		});
+		addToggledAction(
+			Settings::PawlyGramClipsTitle(false),
+			{ &st::menuIconShowAll },
+			session->settings().clipsPreferencesValue() | rpl::map([](const auto &p) {
+				return p.clipsTab;
+			}) | rpl::distinct_until_changed()
+		)->setClickedCallback([=] {
+			controller->window().hideSettingsAndLayer();
+			controller->showSection(Pawlygram::Clips::MakeSection());
+		});
 		const auto showNews = [=](Qt::KeyboardModifiers modifiers) {
 			controller->window().hideSettingsAndLayer();
 			if (!(modifiers & Qt::ControlModifier)) {
@@ -814,6 +828,14 @@ void MainMenu::setupMenu() {
 			_controller->session().supportTemplates().reload();
 		});
 	}
+	// Like PawlyGram for iOS, proxy management remains reachable even
+	// with no saved server, and never requires entering Clips or its bot.
+	addAction(
+		tr::lng_proxy_settings(),
+		{ &st::menuIconNetwork }
+	)->setClickedCallback([=] {
+		controller->show(ProxiesBoxController::CreateOwningBox(&controller->session().account()));
+	});
 	addAction(
 		tr::lng_menu_settings(),
 		{ &st::menuIconSettings }

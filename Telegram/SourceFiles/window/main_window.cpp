@@ -6,12 +6,14 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/main_window.h"
+#include "pawlygram/clips_appearance_box.h"
 
 #include "api/api_updates.h"
 #include "apiwrap.h"
 #include "base/crc32hash.h"
 #include "base/options.h"
 #include "core/application.h"
+#include "core/version.h"
 #include "core/sandbox.h"
 #include "core/shortcuts.h"
 #include "core/update_channel.h"
@@ -146,13 +148,17 @@ const char kOptionNewWindowsSizeAsFirst[] = "new-windows-size-as-first";
 const char kOptionDisableTouchbar[] = "touchbar-disabled";
 
 const QImage &Logo() {
-	static const auto result = QImage(u":/gui/art/logo_256.png"_q);
-	return result;
+	const auto &mark = Pawlygram::Appearance::ApplicationMark();
+	if (!mark.isNull()) return mark;
+	static const auto fallback = QImage(u":/gui/art/logo_256.png"_q);
+	return fallback;
 }
 
 const QImage &LogoNoMargin() {
-	static const auto result = QImage(u":/gui/art/logo_256_no_margin.png"_q);
-	return result;
+	const auto &mark = Pawlygram::Appearance::ApplicationMark();
+	if (!mark.isNull()) return mark;
+	static const auto fallback = QImage(u":/gui/art/logo_256_no_margin.png"_q);
+	return fallback;
 }
 
 void ConvertIconToBlack(QImage &image) {
@@ -996,7 +1002,7 @@ void MainWindow::updateTitle() {
 	const auto key = session ? session->activeChatCurrent() : Dialogs::Key();
 	const auto thread = key ? key.thread() : nullptr;
 	if (!thread || settings.hideChatName) {
-		const auto title = user.isEmpty() ? u"Telegram"_q : user;
+		const auto title = user.isEmpty() ? AppWindowName.utf16() : user;
 		setDialogTitle(title + added + suffix, thread);
 		return;
 	}

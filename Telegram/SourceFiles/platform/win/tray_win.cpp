@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "platform/win/tray_win.h"
+#include "pawlygram/clips_appearance_box.h"
 
 #include "base/invoke_queued.h"
 #include "base/qt_signal_producer.h"
@@ -111,6 +112,13 @@ bool DarkTasbarValueValid/* = false*/;
 	static auto ScaledLogoNoMargin = base::flat_map<int, QImage>();
 	static auto ScaledLogoDark = base::flat_map<int, QImage>();
 	static auto ScaledLogoLight = base::flat_map<int, QImage>();
+	static auto logoKey = -1;
+	const auto selected = Pawlygram::Appearance::CurrentIcon();
+	if (logoKey != selected) {
+		logoKey = selected;
+		ScaledLogo.clear();
+		ScaledLogoNoMargin.clear();
+	}
 
 	const auto darkMode = IsDarkTaskbar();
 	auto &scaled = (monochrome && darkMode)

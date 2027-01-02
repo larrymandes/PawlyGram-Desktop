@@ -7,6 +7,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "info/profile/info_profile_top_bar.h"
 
+#include "pawlygram/clips_supporter.h"
+#include "main/main_session_settings.h"
+
 #include "api/api_news_feed.h"
 #include "api/api_peer_colors.h"
 #include "api/api_peer_photo.h"
@@ -489,6 +492,23 @@ TopBar::TopBar(
 }())
 , _backToggles(std::move(descriptor.backToggles)) {
 	setObjectName(u"profileTopBar"_q);
+	if (_peer->isUser() && !_savedMessages && !_key.topic()) {
+		_supporterMark = Ui::CreateChild<Ui::RpWidget>(this);
+		_supporterMark->setAttribute(Qt::WA_TransparentForMouseEvents);
+		_supporterMark->setAccessibleName(u"PawlyGram supporter"_q);
+		const auto size = _st.title.style.font->height;
+		_supporterMark->resize(size, size);
+		_supporterMark->paintRequest() | rpl::on_next([=] {
+			auto painter = QPainter(_supporterMark);
+			painter.setRenderHint(QPainter::SmoothPixmapTransform);
+			painter.drawImage(_supporterMark->rect(), Pawlygram::Clips::SupporterMark());
+		}, _supporterMark->lifetime());
+		_supporterMark->setVisible(Pawlygram::Clips::HasSupporterBadge(_peer));
+		_peer->session().settings().clipSponsorChanges() | rpl::on_next([=] {
+			_supporterMark->setVisible(Pawlygram::Clips::HasSupporterBadge(_peer));
+			updateTitlePosition(_progress.current());
+		}, lifetime());
+	}
 	_peer->updateFull();
 	_communityEffect = (_source == Source::Community);
 	if (const auto broadcast = _peer->monoforumBroadcast()) {
@@ -2243,7 +2263,9 @@ void TopBar::updateTitlePosition(float64 progressCurrent) {
 	const auto verifiedWidget = _verified ? _verified->widget() : nullptr;
 	const auto badgeWidget = _badge ? _badge->widget() : nullptr;
 	const auto botVerifyWidget = _botVerify ? _botVerify->widget() : nullptr;
-	auto badgesWidth = 0;
+	const auto supporterWidth = (_supporterMark && !_supporterMark->isHidden())
+		? (_supporterMark->width() + st::infoVerifiedCheckPosition.x()) : 0;
+	auto badgesWidth = supporterWidth;
 	if (verifiedWidget) {
 		badgesWidth += verifiedWidget->width();
 	}
@@ -2274,7 +2296,7 @@ void TopBar::updateTitlePosition(float64 progressCurrent) {
 	const auto badgeBottom = titleTop + _title->height();
 	const auto margins = LargeCustomEmojiMargins();
 
-	auto totalElementsWidth = _title->width();
+	auto totalElementsWidth = _title->width() + supporterWidth;
 	const auto botVerifySkip = botVerifyWidget
 		? botVerifyWidget->width() + st::infoVerifiedCheckPosition.x()
 		: 0;
@@ -2312,6 +2334,11 @@ void TopBar::updateTitlePosition(float64 progressCurrent) {
 			badgeLeft + (badgeWidget ? badgeWidget->width() : 0),
 			badgeTop,
 			badgeBottom);
+	}
+	if (supporterWidth) {
+		const auto x = badgeLeft + (badgeWidget ? badgeWidget->width() : 0)
+			+ (verifiedWidget ? verifiedWidget->width() : 0) + st::infoVerifiedCheckPosition.x();
+		_supporterMark->moveToLeft(x, badgeTop + (badgeBottom - badgeTop - _supporterMark->height()) / 2);
 	}
 }
 

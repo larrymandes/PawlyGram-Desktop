@@ -7,6 +7,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_context_menu.h"
 
+#include "lang/lang_instance.h"
+#include "pawlygram/clips_domain.h"
+#include "pawlygram/clips_navigation.h"
+
 #include "api/api_attached_stickers.h"
 #include "api/api_editing.h"
 #include "api/api_global_privacy.h"
@@ -2033,6 +2037,19 @@ void FillContextMenuItems(
 		Tgw::AddLogAction(result, view, list->controller()->uiShow());
 	}
 
+	if (!hasSelection && Pawlygram::Clips::CanOpenShared(item) && !list->hasCopyRestriction(item)) {
+		const auto target = link
+			? Pawlygram::Clips::CanonicalPost(link->copyToClipboardText())
+			: Pawlygram::Clips::FirstPost(item->originalText().text);
+		if (!target.isEmpty()) {
+			const auto id = item->fullId();
+			const auto controller = list->controller();
+			const auto russian = Lang::GetInstance().id().startsWith(u"ru", Qt::CaseInsensitive);
+			result->addAction(russian ? u"Открыть в клипах"_q : u"Open in Clips"_q, [=] {
+				(void)Pawlygram::Clips::OpenSharedFromChat(controller, id, target);
+			}, &st::menuIconShowAll);
+		}
+	}
 	AddCopyLinkAction(result, link);
 	AddMessageActions(result, request, list);
 

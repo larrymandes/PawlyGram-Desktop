@@ -1,0 +1,11 @@
+# Standalone offline tests: no Telegram login, server, or desktop SDK required.
+cmake_minimum_required(VERSION 3.21)
+project(PawlyGramClipsChecks LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Network Gui Widgets)
+get_filename_component(src_loc "${CMAKE_CURRENT_SOURCE_DIR}/../../SourceFiles" ABSOLUTE)
+set(PAWLYGRAM_TEST_STANDALONE ON)
+enable_testing()
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/test_pawlygram_domain.cmake")

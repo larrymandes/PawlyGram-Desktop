@@ -108,6 +108,7 @@ struct ChatViewId {
 	not_null<History*> history;
 	MsgId repliesRootId;
 	Data::SavedSublist *sublist = nullptr;
+	bool pawlyDiscussion = false;
 
 	friend inline bool operator==(ChatViewId, ChatViewId) = default;
 };
@@ -671,6 +672,9 @@ public:
 		MsgId highlightId = 0,
 		MessageHighlightId highlight = {});
 
+	void setPawlyReplyTo(MsgId id) { _pawlyReplyTo = id; }
+	[[nodiscard]] MsgId takePawlyReplyTo() { return base::take(_pawlyReplyTo); }
+
 	void setReadInformation(
 		MsgId inboxReadTillId,
 		int unreadCount,
@@ -755,6 +759,7 @@ private:
 	void setupTopicViewer();
 
 	ChatViewId _id;
+	MsgId _pawlyReplyTo = 0;
 	const MsgId _highlightId = 0;
 	const MessageHighlightId _highlight;
 	ListMemento _list;

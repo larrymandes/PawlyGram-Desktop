@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_chat_section.h"
 
+#include "pawlygram/clips_discussion_box.h"
+
 #include "api/api_bot.h"
 #include "api/api_chat_participants.h"
 #include "api/api_editing.h"
@@ -846,6 +848,16 @@ ChatWidget::ChatWidget(
 		}, lifetime());
 	}
 
+	if (_id.pawlyDiscussion) {
+		Pawlygram::Clips::WatchDiscussion(controller, this, lifetime(), [=] {
+			const auto active = isVisible();
+			hide();
+			if (active) crl::on_main(this, [=] { this->controller()->showBackFromStack(); });
+		}, _repliesRootId);
+		session().settings().clipsPreferencesValue() | rpl::skip(1) | rpl::on_next([=] {
+			if (_inner) _inner->refreshViewer();
+		}, lifetime());
+	}
 	setupTopicViewer();
 	setupComposeControls();
 	setupComposeStash();
@@ -2461,6 +2473,7 @@ bool ChatWidget::showSendingFilesError(
 Api::SendAction ChatWidget::prepareSendAction(
 		Api::SendOptions options,
 		std::optional<FullReplyTo> reply) const {
+	if (_id.pawlyDiscussion) options.silent = true;
 	auto result = Api::SendAction(_history, options);
 	result.replyTo = reply ? std::move(*reply) : replyTo();
 
@@ -4875,6 +4888,12 @@ void ChatWidget::restoreState(not_null<ChatMemento*> memento) {
 		}
 		unreadCountUpdated();
 	}
+	if (_id.pawlyDiscussion) {
+		const auto target = memento->takePawlyReplyTo();
+		if (target > _repliesRootId && session().data().message(_history->peer, target)) {
+			replyToMessage({ .messageId = FullMsgId(_history->peer->id, target) });
+		}
+	}
 	if (memento->sendBotStart()) {
 		const auto commandOnly = true;
 		sendBotStartCommand(commandOnly);
@@ -5492,11 +5511,18 @@ rpl::producer<Data::MessagesSlice> ChatWidget::repliesSource(
 		Data::MessagePosition aroundId,
 		int limitBefore,
 		int limitAfter) {
-	return _replies->source(
+	auto source = _replies->source(
 		aroundId,
 		limitBefore,
 		limitAfter
-	) | rpl::before_next([=](const Data::MessagesSlice &slice) {
+	);
+	if (_id.pawlyDiscussion) {
+		source = std::move(source) | rpl::map([=](Data::MessagesSlice slice) {
+			Pawlygram::Clips::FilterDiscussionSlice(controller(), _repliesRootId, slice);
+			return slice;
+		});
+	}
+	return std::move(source) | rpl::before_next([=](const Data::MessagesSlice &slice) {
 		_repliesLastSlice = std::make_unique<Data::MessagesSlice>(slice);
 		markLoaded();
 		maybeUpdateLastKeyboardFromSlice(slice);

@@ -353,7 +353,11 @@ void Launcher::init() {
 	prepareSettings();
 	initQtMessageLogging();
 
+#ifdef Q_OS_WIN
+	QApplication::setApplicationName(u"PawlyGramDesktop"_q);
+#else
 	QApplication::setApplicationName(u"TelegramDesktop"_q);
+#endif
 
 	initHook();
 }

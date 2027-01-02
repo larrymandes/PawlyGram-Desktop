@@ -18,6 +18,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/stickers/data_custom_emoji.h"
 #include "data/data_session.h"
 #include "history/view/history_view_visit_actions.h"
+#include "pawlygram/clips_domain.h"
+#include "pawlygram/clips_navigation.h"
 #include "iv/iv_controller.h"
 #include "iv/iv_instance.h"
 #include "ui/text/text_custom_emoji.h"
@@ -525,6 +527,22 @@ bool UiIntegration::handleUrlClick(
 		}
 	}
 
+	// Only replace actual message post links. Deep links, sign-in links,
+	// locked windows, external confirmations and non-message clicks retain
+	// Telegram's normal handling. Opening the section checks Clips consent.
+	const auto my = context.value<ClickHandlerContext>();
+	if (!my.keepWebAuthTokens && !my.forceExternalUrlConfirmation && !my.botWebviewContext) {
+		const auto id = my.exactItemId ? my.exactItemId : my.itemId;
+		if (const auto owner = my.sessionWindow.get(); owner && id) {
+			const auto post = Pawlygram::Clips::CanonicalPost(url);
+			if (!post.isEmpty() && Pawlygram::Clips::OpenSharedFromChat(owner, id, post)) {
+				if (const auto opened = HistoryView::VisitLinkOpenedCallback(context, Kind::InApp)) {
+					opened();
+				}
+				return true;
+			}
+		}
+	}
 	auto parsed = UrlForAutoLogin(url);
 	const auto domain = DomainForAutoLogin(parsed);
 	const auto skip = context.value<ClickHandlerContext>().skipBotAutoLogin;

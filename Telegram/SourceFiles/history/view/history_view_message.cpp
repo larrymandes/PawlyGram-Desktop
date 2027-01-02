@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_message.h"
 
+#include "pawlygram/clips_supporter.h"
+
 #include "api/api_suggest_post.h"
 #include "api/api_transcribes.h"
 #include "base/qt/qt_key_modifiers.h"
@@ -79,6 +81,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace HistoryView {
 namespace {
+
+int SupporterWidth(PeerData *peer) {
+	return Pawlygram::Clips::HasSupporterBadge(peer) ? st::msgNameFont->height : 0;
+}
+
 
 base::options::toggle UnlimitedMessageWidth({
 	.id = kOptionUnlimitedMessageWidth,
@@ -1214,6 +1221,7 @@ int Message::fromNameMaxWidth() const {
 	auto namew = st::msgPadding.left()
 		+ FromNameVerificationSkip(FromNameVerificationId(from))
 		+ name.maxWidth()
+		+ SupporterWidth(from)
 		+ (_fromNameStatus
 			? st::dialogsPremiumIcon.icon.width()
 			: 0)
@@ -2661,10 +2669,13 @@ void Message::paintFromName(
 	const auto viaSkipWidth = viaShown
 		? (via->width + st::msgServiceFont->spacew)
 		: 0;
+	const auto supporter = SupporterWidth(from);
+	const auto badgeSpace = (availableWidth > statusWidth + viaSkipWidth + supporter)
+		? supporter : 0;
 	const auto nameAvailableWidth = std::max(
 		((statusWidth && availableWidth > statusWidth)
 			? (availableWidth - statusWidth)
-			: availableWidth) - viaSkipWidth,
+			: availableWidth) - viaSkipWidth - badgeSpace,
 		0);
 	if (statusWidth && availableWidth > statusWidth) {
 		const auto x = availableLeft
@@ -2677,6 +2688,13 @@ void Message::paintFromName(
 	const auto nameWidth = std::min(
 		nameText->maxWidth(),
 		nameAvailableWidth);
+	if (badgeSpace) {
+		const auto target = QRect(availableLeft + nameWidth + statusWidth, trect.top(), badgeSpace, badgeSpace);
+		p.save();
+		p.setRenderHint(QPainter::SmoothPixmapTransform);
+		p.drawImage(target, Pawlygram::Clips::SupporterMark());
+		p.restore();
+	}
 	if (!from) {
 		if (const auto tooltip = Get<HiddenSenderTooltip>()) {
 			tooltip->linkRect = QRect(
@@ -2710,7 +2728,7 @@ void Message::paintFromName(
 				.elisionLines = 1,
 			});
 	}
-	const auto skipWidth = nameWidth
+	const auto skipWidth = nameWidth + badgeSpace
 		+ (_fromNameStatus
 			? (st::dialogsPremiumIcon.icon.width()
 				+ st::msgServiceFont->spacew)
@@ -4471,10 +4489,13 @@ bool Message::getStateFromName(
 		const auto viaSkipWidth = viaShown
 			? (via->width + st::msgServiceFont->spacew)
 			: 0;
+		const auto supporter = SupporterWidth(from);
+		const auto badgeSpace = (availableWidth > statusWidth + viaSkipWidth + supporter)
+			? supporter : 0;
 		const auto nameAvailableWidth = std::max(
 			((statusWidth && availableWidth > statusWidth)
 				? (availableWidth - statusWidth)
-				: availableWidth) - viaSkipWidth,
+				: availableWidth) - viaSkipWidth - badgeSpace,
 			0);
 		const auto nameWidth = std::min(
 			nameText->maxWidth(),
@@ -4497,7 +4518,7 @@ bool Message::getStateFromName(
 			return true;
 		}
 
-		const auto skipWidth = nameWidth
+		const auto skipWidth = nameWidth + badgeSpace
 			+ (_fromNameStatus
 				? (st::dialogsPremiumIcon.icon.width()
 					+ st::msgServiceFont->spacew)
@@ -6615,7 +6636,7 @@ void Message::fromNameUpdated(int width) const {
 	const auto nameLineWidth = width
 		- st::msgPadding.left()
 		- st::msgPadding.right();
-	const auto available = nameLineWidth
+	const auto available = nameLineWidth - SupporterWidth(from)
 		- FromNameVerificationSkip(FromNameVerificationId(from), nameLineWidth)
 		- (_fromNameStatus
 			? (st::dialogsPremiumIcon.icon.width()

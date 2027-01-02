@@ -1,0 +1,59 @@
+name: PawlyGram native Windows checks
+on:
+  push:
+    branches: ['pawlygram/windows-ci']
+    paths:
+      - '.github/workflows/pawlygram-windows*.yml'
+      - '.github/pawlygram-ci/**'
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  checks:
+    if: github.repository == 'larrymandes/PawlyGram-Desktop' && github.ref == 'refs/heads/pawlygram/windows-ci'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Report only whether named PawlyGram app credentials are configured
+        shell: pwsh
+        env:
+          BOTH_PRESENT: ${{ secrets.PAWLYGRAM_API_ID != '' && secrets.PAWLYGRAM_API_HASH != '' }}
+        run: |
+          Write-Host "PawlyGram's two named app credentials available to this branch (boolean only; no values passed to tests): $env:BOTH_PRESENT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: Eden-CI/msvc-dev-cmd@1bd71f95d6f3d1b2b3395b335cc63bcdc90cf223
+        with:
+          arch: x64
+          sdk: 10.0.26100.0
+          toolset: '14.44'
+      - name: Fetch and verify official Qt 6.12.1 x64 MSVC QtBase
+        shell: pwsh
+        run: |
+          $uri = 'https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64/qt.qt6.6121.win64_msvc2022_64/6.12.1-0-202611180427qtbase-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z'
+          $archive = Join-Path $env:RUNNER_TEMP qtbase.7z
+          $qt = Join-Path $env:RUNNER_TEMP qtbase
+          curl.exe --fail --location --retry 3 "$uri" --output "$archive"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $digest = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($digest -ne '7e96dac9569f350c4e328be9f4a53ed18175ebfeec3e997cdd16832582ceb71e') { throw 'Official QtBase archive SHA256 mismatch.' }
+          7z x -bso0 -bsp0 -y "-o$qt" $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "$qt\bin\Qt6Core.dll") -or !(Test-Path "$qt\bin\Qt6Network.dll")) { throw 'Qt runtime components missing.' }
+          foreach ($member in @("bin/Qt6Gui.dll", "bin/Qt6Widgets.dll", "plugins/platforms/qwindows.dll", "bin/rcc.exe")) {
+            if (!(Test-Path (Join-Path $qt $member))) { throw "Qt GUI SDK member missing: $member" }
+          }
+          "QT_PLUGIN_PATH=$qt\plugins" >> $env:GITHUB_ENV
+          "QT_QPA_PLATFORM_PLUGIN_PATH=$qt\plugins\platforms" >> $env:GITHUB_ENV
+          "QT_CHECKS_ROOT=$qt" >> $env:GITHUB_ENV
+          "$qt\bin" >> $env:GITHUB_PATH
+      - name: Configure real offline port regression targets
+        shell: pwsh
+        run: |
+          cmake -S Telegram/Tests/pawlygram -B out-native -G 'Ninja Multi-Config' "-DCMAKE_PREFIX_PATH=$env:QT_CHECKS_ROOT"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build and execute component suites in Release
+        shell: pwsh
+        run: |
+          & .\.github\pawlygram-ci\test.ps1 -BuildDirectory out-native
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

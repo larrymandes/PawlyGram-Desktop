@@ -12,6 +12,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_auto_download.h"
 #include "data/data_message_reaction_id.h"
 #include "ui/rect_part.h"
+#include "pawlygram/clips_preferences.h"
+#include "base/timer.h"
+
+#include <QtCore/QSet>
 
 namespace Support {
 enum class SwitchSettings;
@@ -30,6 +34,33 @@ namespace Main {
 class SessionSettings final {
 public:
 	SessionSettings();
+
+	[[nodiscard]] const Pawlygram::Clips::Preferences &clipsPreferences() const {
+		return _clipsPreferences.current();
+	}
+	[[nodiscard]] rpl::producer<Pawlygram::Clips::Preferences> clipsPreferencesValue() const {
+		return _clipsPreferences.value();
+	}
+	void setClipsPreferences(Pawlygram::Clips::Preferences value) {
+		_clipsPreferences = std::move(value);
+	}
+	// Only the checked catalog installation path writes these public peer ids.
+	// Name painting must not parse history or fetch documents.
+	void setClipSponsors(QSet<quint64> ids, qint64 checked);
+	[[nodiscard]] bool isClipSponsor(quint64 id) const;
+	[[nodiscard]] rpl::producer<> clipSponsorChanges() const {
+		return _clipSponsorChanges.events();
+	}
+	[[nodiscard]] QByteArray clipsLibrary() const {
+		return _clipsLibrary;
+	}
+	void setClipsLibrary(QByteArray value);
+	[[nodiscard]] bool clipPublicPreviewAllowed() const;
+	[[nodiscard]] qint64 clipPublicPreviewDeadline() const {
+		return clipPublicPreviewAllowed()
+			? std::min(_clipPreviewGate.access + 86400, _clipPreviewGate.control + 180) : 0;
+	}
+	[[nodiscard]] rpl::producer<> clipPreviewChanges() const { return _clipPreviewChanges.events(); }
 
 	void setAccountNotificationsMuted(bool muted) {
 		_accountNotificationsMuted = muted;
@@ -230,6 +261,14 @@ private:
 	base::flat_set<PeerId> _groupEmojiSectionHidden;
 	bool _hadLegacyCallsPeerToPeerNobody = false;
 	Data::AutoDownload::Full _autoDownload;
+	rpl::variable<Pawlygram::Clips::Preferences> _clipsPreferences;
+	QByteArray _clipsLibrary;
+	rpl::event_stream<> _clipPreviewChanges;
+	Pawlygram::Clips::PreviewGate _clipPreviewGate;
+	QSet<quint64> _clipSponsors;
+	qint64 _clipSponsorsChecked = 0;
+	rpl::event_stream<> _clipSponsorChanges;
+	base::Timer _clipSponsorExpiry;
 	rpl::variable<bool> _archiveCollapsed = false;
 	rpl::variable<bool> _archiveInMainMenu = false;
 	base::flat_map<ThreadId, MsgId> _hiddenPinnedMessages;

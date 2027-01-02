@@ -19,8 +19,8 @@ endif()
 project(Telegram
     LANGUAGES C CXX
     VERSION ${desktop_app_version_cmake}
-    DESCRIPTION "Official Telegram Desktop messenger"
-    HOMEPAGE_URL "https://desktop.telegram.org"
+    DESCRIPTION "PawlyGram, an independent Telegram Desktop fork"
+    HOMEPAGE_URL "https://pawlygram.lol/"
 )
 
 if (APPLE)

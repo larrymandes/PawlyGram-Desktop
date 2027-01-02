@@ -81,6 +81,7 @@ include(cmake/test_iv_editor_state.cmake)
 include(cmake/test_iv_editor_table_grid.cmake)
 include(cmake/test_mtproto_aes.cmake)
 include(cmake/test_speech_model_rules.cmake)
+include(cmake/test_pawlygram_domain.cmake)
 include(cmake/test_text_contracts.cmake)
 include(cmake/test_wallet_card_tint.cmake)
 include(cmake/test_wallet_phrase_shares.cmake)
@@ -2109,6 +2110,71 @@ PRIVATE
     poll/poll_link_thumbnail.h
     poll/poll_media_upload.cpp
     poll/poll_media_upload.h
+    pawlygram/clips_appearance.cpp
+    pawlygram/clips_appearance.h
+    pawlygram/clips_appearance_box.cpp
+    pawlygram/clips_appearance_box.h
+    pawlygram/clips_cache.cpp
+    pawlygram/clips_cache.h
+    pawlygram/clips_cache_account.cpp
+    pawlygram/clips_cache_account.h
+    pawlygram/clips_catalog.cpp
+    pawlygram/clips_catalog.h
+    pawlygram/clips_chat_covers.cpp
+    pawlygram/clips_chat_covers.h
+    pawlygram/clips_watch_history.cpp
+    pawlygram/clips_watch_history.h
+    pawlygram/clips_cover_policy.h
+    pawlygram/clips_cleanup_box.cpp
+    pawlygram/clips_cleanup_box.h
+    pawlygram/clips_discussion.cpp
+    pawlygram/clips_discussion.h
+    pawlygram/clips_discussion_box.cpp
+    pawlygram/clips_discussion_box.h
+    pawlygram/clips_domain.cpp
+    pawlygram/clips_domain.h
+    pawlygram/clips_export.cpp
+    pawlygram/clips_export.h
+    pawlygram/clips_grid.cpp
+    pawlygram/clips_grid.h
+    pawlygram/clips_index.cpp
+    pawlygram/clips_index.h
+    pawlygram/clips_interests.cpp
+    pawlygram/clips_interests.h
+    pawlygram/clips_interests_box.cpp
+    pawlygram/clips_interests_box.h
+    pawlygram/clips_journal.cpp
+    pawlygram/clips_journal.h
+    pawlygram/clips_media_request.cpp
+    pawlygram/clips_media_request.h
+    pawlygram/clips_navigation.cpp
+    pawlygram/clips_navigation.h
+    pawlygram/clips_player.cpp
+    pawlygram/clips_player.h
+    pawlygram/clips_preferences.cpp
+    pawlygram/clips_preferences.h
+    pawlygram/clips_privacy.cpp
+    pawlygram/clips_privacy.h
+    pawlygram/clips_rank.cpp
+    pawlygram/clips_rank.h
+    pawlygram/clips_review_box.cpp
+    pawlygram/clips_review_box.h
+    pawlygram/clips_section.cpp
+    pawlygram/clips_section.h
+    pawlygram/clips_session.cpp
+    pawlygram/clips_session.h
+    pawlygram/clips_session_policy.h
+    pawlygram/clips_statistics.cpp
+    pawlygram/clips_statistics.h
+    pawlygram/clips_statistics_box.cpp
+    pawlygram/clips_statistics_box.h
+    pawlygram/clips_supporter.cpp
+    pawlygram/clips_supporter.h
+    pawlygram/clips_telegram.cpp
+    pawlygram/clips_telegram.h
+    pawlygram/clips_topics.cpp
+    pawlygram/clips_topics.h
+    pawlygram/clips_topics_data.h
     passport/passport_encryption.cpp
     passport/passport_encryption.h
     passport/passport_form_controller.cpp
@@ -2382,6 +2448,8 @@ PRIVATE
     settings/sections/settings_notifications_reactions.h
     settings/sections/settings_notifications_type.cpp
     settings/sections/settings_notifications_type.h
+    settings/sections/settings_pawlygram_clips.cpp
+    settings/sections/settings_pawlygram_clips.h
     settings/sections/settings_passkeys.cpp
     settings/sections/settings_passkeys.h
     settings/settings_power_saving.cpp
@@ -3185,6 +3253,7 @@ PRIVATE
     qrc/telegram/export.qrc
     qrc/telegram/export_rich.qrc
     qrc/telegram/picker.qrc
+    qrc/telegram/pawlygram_appearance.qrc
     qrc/telegram/telegram.qrc
     qrc/telegram/sounds.qrc
     qrc/telegram/tgw.qrc

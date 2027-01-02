@@ -1,0 +1,7 @@
+PawlyGram Windows application icon
+
+Converted from the PawlyGram iOS project's rendered default icon:
+https://raw.githubusercontent.com/larrymandes/PawlyGram-iOS/fb3836dbd11585dd57b439fc8fe8085dc05154bf/Telegram/Telegram-iOS/Resources/Pawly/BlueIcon@3x.png
+Source SHA-256: 7a8d516987c6f980d810f2d862d1b56b0e2e024f2c2a0aca564b77166bed6b55
+The embedded images are ordinary Windows ICO sizes for Explorer and high DPI.
+Telegram upstream resources and their original notices are retained.

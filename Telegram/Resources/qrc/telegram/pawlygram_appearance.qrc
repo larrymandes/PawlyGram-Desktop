@@ -1,0 +1,10 @@
+<RCC>
+  <qresource prefix="/gui">
+    <file alias="pawlygram/Blue.png">../../pawlygram/Blue.png</file>
+    <file alias="pawlygram/Lilac.png">../../pawlygram/Lilac.png</file>
+    <file alias="pawlygram/Mint.png">../../pawlygram/Mint.png</file>
+    <file alias="pawlygram/Coral.png">../../pawlygram/Coral.png</file>
+    <file alias="pawlygram/Amber.png">../../pawlygram/Amber.png</file>
+    <file alias="pawlygram/Welcome.png">../../pawlygram/Welcome.png</file>
+  </qresource>
+</RCC>

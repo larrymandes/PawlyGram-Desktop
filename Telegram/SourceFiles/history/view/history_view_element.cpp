@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "pawlygram/clips_chat_covers.h"
 #include "history/view/history_view_element.h"
 
 #include "api/api_read_metrics.h"
@@ -1797,6 +1798,10 @@ void Element::refreshMedia(Element *replacing) {
 	const auto item = data();
 	if (!item->computeUnavailableReason().isEmpty()) {
 		_media = nullptr;
+		return;
+	}
+	if (auto cover = Pawlygram::Clips::MakeChatCover(this)) {
+		_media = std::move(cover);
 		return;
 	}
 	if (const auto media = item->media()) {

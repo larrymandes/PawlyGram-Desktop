@@ -56,6 +56,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/sections/settings_language.h"
 #include "settings/sections/settings_notifications.h"
 #include "settings/sections/settings_premium.h"
+#include "settings/sections/settings_pawlygram_clips.h"
 #include "settings/sections/settings_privacy_security.h"
 #include "settings/settings_builder.h"
 #include "settings/settings_codes.h"
@@ -394,6 +395,14 @@ void BuildSectionButtons(SectionBuilder &builder) {
 		.targetSection = PrivacySecurityId(),
 		.icon = { &st::menuIconLock },
 		.keywords = { u"security"_q, u"passcode"_q, u"password"_q, u"2fa"_q },
+	});
+
+	builder.addButton({
+		.id = u"main/pawlygram_clips"_q,
+		.title = PawlyGramClipsTitle(true),
+		.targetSection = PawlyGramClipsId(),
+		.icon = { &st::menuIconShowAll },
+		.keywords = { u"clips"_q, u"tiktok"_q, u"pawlygram"_q, u"клипы"_q },
 	});
 
 	builder.addSectionButton({

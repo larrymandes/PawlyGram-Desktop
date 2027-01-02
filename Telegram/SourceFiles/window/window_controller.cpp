@@ -26,6 +26,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/view/media_view_open_common.h"
 #include "mtproto/mtproto_config.h"
 #include "platform/platform_window_title.h"
+#include "pawlygram/clips_cache_account.h"
 #include "settings/settings_common.h"
 #include "storage/storage_account.h"
 #include "ui/boxes/confirm_box.h"
@@ -236,6 +237,9 @@ void Controller::showAccount(
 			}
 
 			session->updates().updateOnline(crl::now());
+			if (isPrimary()) {
+				Pawlygram::Clips::StartMediaWarmup(_sessionController.get());
+			}
 		} else {
 			sideBarChanged();
 			setupIntro(

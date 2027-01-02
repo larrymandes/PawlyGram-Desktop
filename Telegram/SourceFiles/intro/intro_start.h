@@ -31,7 +31,15 @@ public:
 	void activate() override;
 	void setInnerFocus() override;
 
+protected:
+	void resizeEvent(QResizeEvent *event) override;
+	void keyPressEvent(QKeyEvent *event) override;
+
 private:
+	void setPage(int value);
+	void positionTourLinks();
+	Ui::LinkButton *_previous = nullptr, *_next = nullptr;
+	int _page = 0;
 	rpl::event_stream<> _nextButtonFocusRequests;
 
 };

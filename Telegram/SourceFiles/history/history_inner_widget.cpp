@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "pawlygram/clips_chat_covers.h"
 #include "history/history_inner_widget.h"
 
 #include "api/api_attached_stickers.h"
@@ -422,6 +423,7 @@ HistoryInner::HistoryInner(
 , _scrollDateCheck([this] { scrollDateCheck(); })
 , _scrollDateHideTimer([this] { scrollDateHideByTimer(); }) {
 	hide();
+	_controller->session().settings().clipSponsorChanges() | rpl::on_next([=] { update(); }, lifetime());
 	HistoryView::BotThreadButton::TrackLastTopic(
 		_history,
 		[=] { _widget->updateHistoryGeometry(); },
@@ -1456,6 +1458,7 @@ void HistoryInner::paintEvent(QPaintEvent *e) {
 		mouseActionUpdate();
 	}
 
+	Pawlygram::Clips::AttachChatCovers(this, _history, _visibleAreaTop, _visibleAreaBottom);
 	auto p = QPainter(this);
 	auto clip = e->rect();
 
@@ -1537,6 +1540,9 @@ void HistoryInner::paintEvent(QPaintEvent *e) {
 			not_null<Element*> view,
 			int top,
 			int height) {
+		if (top <= _visibleAreaTop && top + height > _visibleAreaTop) {
+			Pawlygram::Clips::WarmChatCovers(this, view);
+		}
 		_translateTracker->add(view);
 		const auto item = view->data();
 		if (metricsStale && height > 0) {

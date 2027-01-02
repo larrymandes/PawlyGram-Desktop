@@ -7,6 +7,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "main/main_session_settings.h"
 
+#include <QtCore/QDateTime>
+#include <QtCore/QJsonArray>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+
 #include "chat_helpers/spellchecker_locale_ids.h"
 #include "chat_helpers/tabbed_selector.h"
 #include "core/application.h"
@@ -31,6 +36,46 @@ SessionSettings::SessionSettings()
 : _selectorTab(ChatHelpers::SelectorTab::Emoji)
 , _supportSwitch(Support::SwitchSettings::Next)
 , _setupEmailState(Data::SetupEmailState::None) {
+}
+
+void SessionSettings::setClipsLibrary(QByteArray value) {
+	const auto previous = _clipPreviewGate;
+	_clipPreviewGate = Pawlygram::Clips::DecodePreviewGate(
+		QJsonDocument::fromJson(value).object());
+	_clipsLibrary = std::move(value);
+	if (previous.access != _clipPreviewGate.access || previous.control != _clipPreviewGate.control
+			|| previous.allowed != _clipPreviewGate.allowed) {
+		_clipPreviewChanges.fire({});
+	}
+}
+
+bool SessionSettings::clipPublicPreviewAllowed() const {
+	return _clipPreviewGate.fresh(QDateTime::currentSecsSinceEpoch());
+}
+
+void SessionSettings::setClipSponsors(QSet<quint64> ids, qint64 checked) {
+	constexpr auto kTtl = 180;
+	const auto now = QDateTime::currentSecsSinceEpoch();
+	_clipSponsorExpiry.cancel();
+	if (checked <= 0 || checked > now || now - checked >= kTtl) ids.clear();
+	const auto changed = (_clipSponsors != ids);
+	_clipSponsors = std::move(ids);
+	_clipSponsorsChecked = _clipSponsors.isEmpty() ? 0 : checked;
+	if (_clipSponsorsChecked) {
+		_clipSponsorExpiry.setCallback([=, this] {
+			_clipSponsors.clear();
+			_clipSponsorsChecked = 0;
+			_clipSponsorChanges.fire({});
+		});
+		_clipSponsorExpiry.callOnce((kTtl - (now - checked)) * 1000);
+	}
+	if (changed) _clipSponsorChanges.fire({});
+}
+
+bool SessionSettings::isClipSponsor(quint64 id) const {
+	if (!_clipSponsors.contains(id)) return false;
+	const auto now = QDateTime::currentSecsSinceEpoch();
+	return _clipSponsorsChecked > 0 && _clipSponsorsChecked <= now && now - _clipSponsorsChecked < 180;
 }
 
 QByteArray SessionSettings::serialize() const {
@@ -228,7 +273,11 @@ QByteArray SessionSettings::serialize() const {
 	}
 
 	Ensures(result.size() == size);
-	return result;
+	return Pawlygram::Clips::PackAccountEnvelope({
+		std::move(result),
+		Pawlygram::Clips::EncodePreferences(clipsPreferences()),
+		_clipsLibrary,
+	});
 }
 
 void SessionSettings::addFromSerialized(
@@ -241,7 +290,8 @@ void SessionSettings::addFromSerialized(
 	auto &app = Core::App().settings();
 	const auto appColumns = app.windowColumns();
 
-	QDataStream stream(serialized);
+	auto envelope = Pawlygram::Clips::UnpackAccountEnvelope(serialized);
+	QDataStream stream(envelope.telegram);
 	stream.setVersion(QDataStream::Qt_5_1);
 	qint32 versionTag = 0;
 	qint32 version = 0;
@@ -888,6 +938,21 @@ void SessionSettings::addFromSerialized(
 	_phoneNumberHidden = (phoneNumberHidden == 1);
 	_extraFavoriteReactions = std::move(extraFavoriteReactions);
 	_accountNotificationsMuted = (accountNotificationsMuted == 1);
+	_clipsPreferences = Pawlygram::Clips::DecodePreferences(envelope.preferences);
+	_clipsLibrary = std::move(envelope.library);
+	// Hydrate membership once per account load, never once per badge paint.
+	auto local = QJsonDocument::fromJson(_clipsLibrary).object();
+	if (Pawlygram::Clips::InvalidatePriorRunPreview(local)) {
+		_clipsLibrary = QJsonDocument(local).toJson(QJsonDocument::Compact);
+	}
+	_clipPreviewGate = Pawlygram::Clips::DecodePreviewGate(local);
+	auto sponsorIds = QSet<quint64>();
+	const auto sponsors = local.value(u"sponsorsV1"_q).toArray();
+	for (const auto &entry : sponsors) {
+		const auto id = entry.toString().toULongLong();
+		if (id) sponsorIds.insert(id);
+	}
+	setClipSponsors(std::move(sponsorIds), local.value(u"sponsorsCheckedV1"_q).toInteger());
 	_stashHintShowsCount = stashHintShowsCount;
 
 	if (version < 2) {

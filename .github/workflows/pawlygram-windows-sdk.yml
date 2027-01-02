@@ -229,6 +229,19 @@ jobs:
           $exe = Get-Item "$unpack\PawlyGram\Telegram.exe" -ErrorAction Stop
           $helper = Get-Item "$unpack\PawlyGram\modules\x64\TelegramWidgetHelper.exe" -ErrorAction Stop
           if ($helper.Length -lt 4096) { throw 'Empty widget helper.' }
+          if (Test-Path '.\TBuild\src\Telegram\SourceFiles\pawlygram') {
+            if ($exe.VersionInfo.ProductName -cne 'PawlyGram Desktop' -or $exe.VersionInfo.CompanyName -cne 'PawlyGram contributors') { throw 'Extracted product has wrong Windows PE version identity.' }
+          }
+          foreach ($binary in $exe,$helper) {
+            $rawImports = & dumpbin.exe /nologo /dependents $binary.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Cannot inspect $($binary.Name) imports." }
+            $imports = @($rawImports | ForEach-Object { if ($_ -match '^\s*([a-zA-Z0-9._+-]+\.dll)\s*$') { $Matches[1] } } | Sort-Object -Unique)
+            if (!$imports.Count) { throw "No DLL import evidence for $($binary.Name)." }
+            Write-Host "$($binary.Name) PE imports: $($imports -join ', ')"
+            # None of these runtime libraries ships in this static portable.
+            $loose = @($imports | Where-Object { $_ -match '^(Qt[56].*|msvcp14[0-9].*|vcruntime14[0-9].*|lib(?:ssl|crypto)-.*|av(?:codec|format|util)-[0-9]+)\.dll$' })
+            if ($loose.Count) { throw "Unpackaged, non-system dependencies in $($binary.Name): $($loose -join ', ')" }
+          }
           $s = [IO.BinaryReader]::new($exe.OpenRead())
           try {
             if ($s.ReadUInt16() -ne 0x5a4d) { throw 'Not an MZ executable' }
